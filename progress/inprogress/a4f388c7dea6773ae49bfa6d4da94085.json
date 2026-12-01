@@ -4,11 +4,14 @@
   "display_title": "Computer Shopper December 1986 Vol 6 Num 12 Atari Articles",
   "source_url": "https://archive.org/download/computer-shopper-december-1986-vol-6-num-12-atari-articles/Computer_Shopper_December_1986_Vol_6_Num_12_Atari_Articles.pdf",
   "format": "pdf",
-  "stage": "rendering",
+  "stage": "uploading",
   "status": "in_progress",
-  "message": "Rendering page 7 of 11",
-  "percent": 50,
-  "current_page": 7,
+  "message": "Uploading flipbook_a4f388c7dea6773ae49bfa6d4da94085.zip (29.27 MB) to GitHub Release...",
+  "percent": 88,
+  "current_page": 11,
   "total_pages": 11,
-  "updated_at": "2026-12-01T20:33:03.827701+00:00"
+  "updated_at": "2026-12-01T20:33:11.657544+00:00",
+  "zip_size_mb": 29.27,
+  "release_tag": "flipbook-computer-shopper-december-1986-vol-6-num-12-atari-articles-a4f388c7de",
+  "raw_dir": "raw_flipbooks/Computer_Shopper_December_1986_Vol_6_Num_12_Atari_Articles"
 }
