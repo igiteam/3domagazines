@@ -5,13 +5,13 @@
     "display_title": "computer shopper march 1987",
     "source_url": "https://archive.org/download/computer-shopper-march-1987/computer-shopper-march-1987.pdf",
     "format": "pdf",
-    "stage": "downloading",
+    "stage": "rendering",
     "status": "in_progress",
-    "message": "Downloading source archive...",
-    "percent": 5,
-    "current_page": 0,
-    "total_pages": 0,
-    "updated_at": "2026-12-01T20:46:39.580940+00:00"
+    "message": "Rendering page 1 of 440",
+    "percent": 12,
+    "current_page": 1,
+    "total_pages": 440,
+    "updated_at": "2026-12-01T20:48:10.496234+00:00"
   },
   "a4f388c7dea6773ae49bfa6d4da94085": {
     "id": "a4f388c7dea6773ae49bfa6d4da94085",
