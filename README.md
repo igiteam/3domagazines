@@ -101,7 +101,20 @@ To make the browser **Convert to FlipBook** / **Batch Convert Selected** buttons
      "history": []
    }
 
-   
+### Enabling Web Upload & Conversion via Netlify
+To trigger `workflow_dispatch` from the web UI:
+1. Create a fine-grained GitHub personal access token at [GitHub Personal Access Tokens](https://github.com/settings/personal-access-tokens/new) scoped to your target repository with:
+   - **Actions:** Read and write
+   - **Contents:** Read and write
+2. Add the token and repository settings as **Environment variables** in **Netlify**:
+   - `GITHUB_TOKEN` — your GitHub personal access token
+   - `GH_OWNER` — your GitHub username or organization
+   - `GH_REPO` — your repository name
+   - `GH_WORKFLOW_FILE` — your workflow file in `.github/workflows/` (for example, `convert-flipbook.yml`)
+   - `GH_REF` — branch name (usually `main`)
+3. Point the dispatch endpoint in `upload.html` to your **Netlify** function URL.
+
+
 ## Archive.org
 ```
 1.Set Archive.org S3 Keys in .env:Credentials & Config.Add IA_ACCESS_KEY, IA_SECRET_KEY, ITEM_IDENTIFIER, and your item metadata fields (ITEM_TITLE, ITEM_DESCRIPTION, ITEM_COLLECTION, ITEM_MEDIATYPE, ITEM_SUBJECT, ITEM_YEAR, ITEM_LICENSE) to .env (kept out of Git via .gitignore).Verification: Run python3 -c "import os; from dotenv import load_dotenv; load_dotenv(); assert os.getenv('IA_ACCESS_KEY') and os.getenv('IA_SECRET_KEY')" and confirm it exits with status 0.
