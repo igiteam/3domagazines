@@ -63,6 +63,45 @@ Free to use and modify
 | **Folder-to-FlipBook** | `flipbook_client.py` | Local folder of PDFs | Flipbooks + `uploaded/` + `upload_logs.txt` |
 | **Local-to-Archive.org** | Archive.org Uploader | Local PDF/CBZ files + IA S3 keys | Archive.org item + `upload_progress.json` |
 
+# FlipBook Archive & Converter
+
+A portable flipbook bookshelf (`index.html`), converter & Archive.org importer (`upload.html`), and live progress tracker (`inprogress.html`) powered by `magazines.json`, `progress/`, and GitHub Actions.
+
+---
+
+## Hosting: GitHub Pages (`github.io`) vs. Netlify
+
+### Static Hosting on GitHub Pages (`github.io`)
+You can host the static site directly on **GitHub Pages** (`https://<owner>.github.io/<repo>/`) to:
+- Browse flipbooks on the shelf (`index.html`)
+- Check conversion progress files (`inprogress.html`)
+- Browse Archive.org items and generate `.sh` download scripts (`upload.html`)
+
+> **Note:** Because GitHub Pages only serves static files and has no safe server environment for secret tokens, **triggering conversions directly from the upload/convert button will not work on `github.io` alone—and that is fine.** You can still run workflows manually from the **Actions** tab or GitHub CLI (`gh workflow run`).
+
+### Enabling Web Upload & Conversion via Netlify
+To make the browser **Convert to FlipBook** / **Batch Convert Selected** buttons trigger GitHub Actions:
+1. Create a GitHub token with workflow dispatch and repository write permissions (`actions:write` and `contents:write`, or `repo` + `workflow`).
+2. Add the token and repository settings as **Environment variables** in **Netlify**:
+   - `GITHUB_TOKEN` — your GitHub token
+   - `GH_OWNER` — your GitHub username or organization
+   - `GH_REPO` — your repository name
+   - `GH_WORKFLOW_FILE` — your workflow file in `.github/workflows/` (for example, `convert-flipbook.yml`)
+   - `GH_REF` — branch name (usually `main`)
+3. Point the dispatch request in `upload.html` to your **Netlify** function endpoint.
+
+---
+
+## Cloning & Running Your Own Instance
+
+1. **Clone the repository** and initialize an empty catalog in `magazines.json` if starting fresh:
+   ```json
+   {
+     "success": true,
+     "history": []
+   }
+
+   
 ## Archive.org
 ```
 1.Set Archive.org S3 Keys in .env:Credentials & Config.Add IA_ACCESS_KEY, IA_SECRET_KEY, ITEM_IDENTIFIER, and your item metadata fields (ITEM_TITLE, ITEM_DESCRIPTION, ITEM_COLLECTION, ITEM_MEDIATYPE, ITEM_SUBJECT, ITEM_YEAR, ITEM_LICENSE) to .env (kept out of Git via .gitignore).Verification: Run python3 -c "import os; from dotenv import load_dotenv; load_dotenv(); assert os.getenv('IA_ACCESS_KEY') and os.getenv('IA_SECRET_KEY')" and confirm it exits with status 0.
