@@ -73,6 +73,13 @@
             display: flex;
             align-items: center;
             gap: 10px;
+            flex-wrap: wrap;
+        }
+        .card-subtitle {
+            color: #94a3b8;
+            font-size: 13px;
+            margin-top: -10px;
+            margin-bottom: 18px;
         }
 
         /* Drop Zone */
@@ -121,7 +128,7 @@
             color: #a5b4fc;
             margin-bottom: 8px;
         }
-        .url-input, .format-select {
+        .url-input, .format-select, .ia-input, .ia-select, .ia-textarea {
             width: 100%;
             padding: 14px 16px;
             border-radius: 12px;
@@ -132,12 +139,12 @@
             transition: all 0.3s ease;
             margin-bottom: 12px;
         }
-        .url-input:focus, .format-select:focus {
+        .url-input:focus, .format-select:focus, .ia-input:focus, .ia-select:focus, .ia-textarea:focus {
             outline: none;
             border-color: #667eea;
             background: rgba(0,0,0,0.5);
         }
-        .url-input::placeholder { color: #666; }
+        .url-input::placeholder, .ia-input::placeholder, .ia-textarea::placeholder { color: #666; }
         .url-hint { font-size: 12px; color: #888; margin-top: 4px; }
 
         .format-badge {
@@ -167,9 +174,9 @@
         /* Buttons */
         .btn-group { display: flex; gap: 15px; margin-top: 20px; flex-wrap: wrap; }
         .btn {
-            padding: 12px 28px;
+            padding: 12px 24px;
             border-radius: 12px;
-            font-size: 16px;
+            font-size: 15px;
             font-weight: 600;
             cursor: pointer;
             border: none;
@@ -179,6 +186,11 @@
             gap: 8px;
             text-decoration: none;
         }
+        .btn-sm {
+            padding: 8px 14px;
+            font-size: 13px;
+            border-radius: 9px;
+        }
         .btn-primary {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
@@ -187,13 +199,136 @@
             transform: translateY(-2px);
             box-shadow: 0 10px 20px rgba(102,126,234,0.3);
         }
-        .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-success {
+            background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+            color: #fff;
+        }
+        .btn-success:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(16,185,129,0.28);
+        }
+        .btn-primary:disabled, .btn-success:disabled, .btn-secondary:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
         .btn-secondary {
             background: rgba(255,255,255,0.1);
             color: #e0e0e0;
             border: 1px solid rgba(255,255,255,0.2);
         }
-        .btn-secondary:hover { background: rgba(255,255,255,0.2); }
+        .btn-secondary:hover:not(:disabled) { background: rgba(255,255,255,0.2); }
+
+        /* Archive.org Panel */
+        .ia-bar {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        .ia-bar .ia-input {
+            flex: 1 1 380px;
+            min-width: 220px;
+            margin-bottom: 0;
+        }
+        .ia-filters {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        .ia-filters .ia-input, .ia-filters .ia-select {
+            margin-bottom: 0;
+            padding: 10px 12px;
+            font-size: 13px;
+        }
+        .ia-options-row {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+            font-size: 13px;
+        }
+        .ia-check {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            color: #cbd5e1;
+        }
+        .ia-pill {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            background: rgba(102, 126, 234, 0.2);
+            color: #c7d2fe;
+            border: 1px solid rgba(102, 126, 234, 0.35);
+        }
+        .ia-meta-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin: 12px 0 8px;
+        }
+        .ia-stats {
+            font-size: 13px;
+            color: #94a3b8;
+            margin-bottom: 10px;
+        }
+        .ia-stats.error {
+            color: #f87171;
+            font-weight: 600;
+        }
+        .ia-file-list {
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 14px;
+            max-height: 360px;
+            overflow-y: auto;
+            background: rgba(0,0,0,0.3);
+        }
+        .ia-file-row {
+            display: grid;
+            grid-template-columns: 22px minmax(0, 1fr) auto auto;
+            gap: 12px;
+            align-items: center;
+            padding: 10px 14px;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+            font-size: 13px;
+        }
+        .ia-file-row:last-child { border-bottom: 0; }
+        .ia-file-row:hover { background: rgba(102, 126, 234, 0.09); }
+        .ia-file-name {
+            overflow-wrap: anywhere;
+            color: #e2e8f0;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 12.5px;
+        }
+        .ia-file-meta {
+            color: #94a3b8;
+            font-size: 12px;
+            white-space: nowrap;
+        }
+        .ia-script-box {
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            display: none;
+        }
+        .ia-script-box.show { display: block; }
+        .ia-textarea {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 12px;
+            min-height: 150px;
+            resize: vertical;
+        }
 
         /* Progress */
         .progress-container {
@@ -398,10 +533,12 @@
         @media (max-width: 768px) {
             .container { padding: 12px; }
             .drop-zone { padding: 30px 20px; }
-            .btn { padding: 10px 20px; font-size: 14px; }
+            .btn { padding: 10px 18px; font-size: 14px; }
             .data-table { font-size: 12px; }
             .thumbnail-cell { width: 50px; }
             .thumbnail-img { width: 35px; height: 35px; }
+            .ia-file-row { grid-template-columns: 22px minmax(0, 1fr); }
+            .ia-file-meta, .ia-file-action { grid-column: 2; justify-self: start; }
         }
     </style>
 </head>
@@ -412,6 +549,87 @@
             <div class="nav-links">
                 <a href="/inprogress.html" class="back-link">⏳ In Progress</a>
                 <a href="/" class="back-link">← Back to Bookshelf</a>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>🌐 Import &amp; Batch Convert from Archive.org</h2>
+            <p class="card-subtitle">Load an Archive.org item, pick one PDF/CBZ into the form below, or batch-queue multiple selected PDF/CBZ files directly.</p>
+
+            <div class="ia-bar">
+                <input id="iaItemUrl" type="url" class="ia-input" placeholder="https://archive.org/details/item-identifier" aria-label="Archive.org item URL">
+                <button type="button" class="btn btn-primary" id="iaLoadBtn">Load Item</button>
+                <button type="button" class="btn btn-success" id="iaBatchConvertBtn" disabled>⚡ Batch Convert Selected</button>
+                <button type="button" class="btn btn-secondary" id="iaMakeScriptBtn" disabled>📜 Generate .sh</button>
+            </div>
+
+            <div class="ia-filters">
+                <div>
+                    <label class="field-label" for="iaFilter">Extensions (comma-separated)</label>
+                    <input id="iaFilter" class="ia-input" value="pdf,cbz" placeholder="e.g. pdf, cbz (blank = all)">
+                </div>
+                <div>
+                    <label class="field-label" for="iaPreset">Quick Filter</label>
+                    <select id="iaPreset" class="ia-select">
+                        <option value="pdf,cbz" selected>FlipBook formats (PDF + CBZ)</option>
+                        <option value="pdf">PDF documents</option>
+                        <option value="cbz">CBZ comics</option>
+                        <option value="">All files</option>
+                        <option value="zip,7z,rar">Archives</option>
+                        <option value="epub">EPUB books</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="field-label" for="iaSearch">Search Filenames</label>
+                    <input id="iaSearch" class="ia-input" placeholder="Filter by filename">
+                </div>
+            </div>
+
+            <div class="ia-options-row">
+                <label class="ia-check"><input type="checkbox" id="iaOriginalsOnly"> Original files only</label>
+                <label class="ia-check"><input type="checkbox" id="iaIncludeHidden"> Include metadata / auxiliary files</label>
+                <span class="ia-pill" id="iaSelectionCount">0 selected</span>
+            </div>
+
+            <div class="ia-meta-bar">
+                <div>
+                    <strong id="iaItemTitle">No Archive.org item loaded</strong>
+                    <span class="active-job-sub" id="iaItemId" style="margin-left: 8px;"></span>
+                </div>
+                <div class="btn-group" style="margin-top: 0; gap: 8px;">
+                    <button type="button" class="btn btn-secondary btn-sm" id="iaSelectVisibleBtn" disabled>Select Visible</button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="iaSelectAllBtn" disabled>Select All Matching</button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="iaClearSelectionBtn" disabled>Clear</button>
+                </div>
+            </div>
+
+            <div class="ia-stats" id="iaStats">Paste an Archive.org item URL above and click Load Item.</div>
+
+            <div class="ia-file-list" id="iaFileList">
+                <div class="active-job-sub" style="padding: 14px;">Loaded Archive.org files will appear here.</div>
+            </div>
+
+            <div class="ia-script-box" id="iaScriptBox">
+                <div class="ia-filters" style="margin-bottom: 10px;">
+                    <div>
+                        <label class="field-label" for="iaFolder">Download folder name</label>
+                        <input id="iaFolder" class="ia-input" value="archive_download">
+                    </div>
+                    <div>
+                        <label class="field-label" for="iaScriptName">Script filename</label>
+                        <input id="iaScriptName" class="ia-input" value="download_archive.sh">
+                    </div>
+                    <div>
+                        <label class="field-label" for="iaDelay">Delay between files (sec)</label>
+                        <input id="iaDelay" class="ia-input" type="number" min="0" max="60" value="1">
+                    </div>
+                </div>
+                <label class="field-label" for="iaScriptOutput">Generated Terminal Script Block</label>
+                <textarea id="iaScriptOutput" class="ia-textarea" spellcheck="false" readonly></textarea>
+                <div class="btn-group" style="margin-top: 10px;">
+                    <button type="button" class="btn btn-primary btn-sm" id="iaDownloadScriptBtn">Download .sh</button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="iaCopyScriptBtn">Copy Block</button>
+                </div>
             </div>
         </div>
 
@@ -538,6 +756,15 @@
         let lastProgressMessage = '';
         let sessionTrackedJobs = [];
 
+        const iaState = {
+            identifier: '',
+            files: [],
+            visible: [],
+            selected: new Set(),
+            scriptName: 'download_archive.sh',
+            scriptContents: ''
+        };
+
         function buildUncachedUrl(baseUrl) {
             const sep = baseUrl.includes('?') ? '&' : '?';
             return `${baseUrl}${sep}_t=${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -594,7 +821,7 @@
                 container.innerHTML = '<div class="active-job-sub">No jobs started in this session yet.</div>';
                 return;
             }
-            container.innerHTML = jobs.slice(0, 5).map(j => {
+            container.innerHTML = jobs.slice(0, 8).map(j => {
                 const statusBadge = j.status === 'completed' ? '✅ Completed' : (j.status === 'failed' ? '❌ Failed' : `⏳ ${j.percent || 0}%`);
                 return `
                     <div class="active-job-item">
@@ -665,10 +892,11 @@
         }
 
         function formatFileSize(bytes) {
-            if (bytes === 0) return '0 B';
-            const k = 1024, sizes = ['B', 'KB', 'MB', 'GB'];
-            const i = Math.floor(Math.log(bytes) / Math.log(k));
-            return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+            const n = Number(bytes) || 0;
+            if (n === 0) return '0 B';
+            const k = 1024, sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+            const i = Math.min(sizes.length - 1, Math.floor(Math.log(n) / Math.log(k)));
+            return parseFloat((n / Math.pow(k, i)).toFixed(i ? 1 : 0)) + ' ' + sizes[i];
         }
 
         function formatDate(item) {
@@ -721,7 +949,6 @@
                 <a href="/" class="result-link">📚 View Bookshelf</a>
             `;
             document.getElementById('resultArea').classList.add('show');
-            addLog(`Queued conversion${fmtLabel} — tracking live progress...`, 'success');
         }
 
         function showCompletedResult(entry, sourceUrl) {
@@ -924,6 +1151,59 @@
             }, 6000);
         }
 
+        async function dispatchConversionJob(sourceUrl, customTitle, selectedFormat, trackInMainBar = true) {
+            const effectiveFormat = selectedFormat === 'auto'
+                ? detectFormatFromNameOrUrl(sourceUrl)
+                : selectedFormat;
+
+            const response = await fetch('/api/dispatch', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    pdf_url: sourceUrl,
+                    source_url: sourceUrl,
+                    format: selectedFormat,
+                    title: customTitle
+                })
+            });
+
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok || !result.success) {
+                throw new Error(result.error || `HTTP ${response.status}`);
+            }
+
+            const jobId = result.id ? String(result.id).trim().toLowerCase() : '';
+            const displayTitle = customTitle || result.title || decodeURIComponent(sourceUrl.split('/').pop() || 'Flipbook Issue');
+
+            if (jobId) {
+                saveTrackedJob({
+                    id: jobId,
+                    title: displayTitle,
+                    source_url: sourceUrl,
+                    format: effectiveFormat,
+                    started_at: Date.now(),
+                    status: 'in_progress',
+                    percent: 15,
+                    message: 'Queued in background'
+                });
+            }
+
+            if (trackInMainBar) {
+                document.getElementById('progressFill').style.width = '15%';
+                document.getElementById('progressText').textContent = 'Queued in background — waiting for first progress update...';
+                showDispatchResult(result, sourceUrl, effectiveFormat);
+                if (jobId) {
+                    const jobProgressUrl = result.progress_url || `${PROGRESS_DIR_RAW_BASE}/inprogress/${jobId}.json`;
+                    startTrackingJob(jobId, sourceUrl, jobProgressUrl, displayTitle);
+                } else {
+                    isProcessing = false;
+                    updateConvertButtonState();
+                }
+            }
+
+            return result;
+        }
+
         async function convertSource() {
             if (isProcessing) return;
 
@@ -953,35 +1233,8 @@
             addLog(`Submitting ${effectiveFormat.toUpperCase()} conversion for: ${sourceUrl}`, 'info');
 
             try {
-                const response = await fetch('/api/dispatch', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        pdf_url: sourceUrl,
-                        source_url: sourceUrl,
-                        format: selectedFormat,
-                        title: customTitle
-                    })
-                });
-
-                const result = await response.json().catch(() => ({}));
-
-                if (!response.ok || !result.success) {
-                    throw new Error(result.error || `HTTP ${response.status}`);
-                }
-
-                progressFill.style.width = '15%';
-                progressText.textContent = 'Queued in background — waiting for first progress update...';
-                showDispatchResult(result, sourceUrl, effectiveFormat);
-
-                if (result.id) {
-                    const jobId = String(result.id).trim().toLowerCase();
-                    const jobProgressUrl = result.progress_url || `${PROGRESS_DIR_RAW_BASE}/inprogress/${jobId}.json`;
-                    startTrackingJob(jobId, sourceUrl, jobProgressUrl, customTitle || result.title || '');
-                } else {
-                    isProcessing = false;
-                    updateConvertButtonState();
-                }
+                await dispatchConversionJob(sourceUrl, customTitle, selectedFormat, true);
+                addLog(`Queued conversion (${effectiveFormat.toUpperCase()}) — tracking live progress...`, 'success');
             } catch (error) {
                 stopTrackingTimers();
                 progressFill.style.width = '0%';
@@ -990,6 +1243,358 @@
                 isProcessing = false;
                 updateConvertButtonState();
             }
+        }
+
+        /* Archive.org Integration */
+        function iaParseIdentifier(value) {
+            let u;
+            try { u = new URL(value.trim()); } catch { return ''; }
+            if (!/(^|\.)archive\.org$/i.test(u.hostname)) return '';
+            const parts = u.pathname.split('/').filter(Boolean);
+            if ((parts[0] === 'details' || parts[0] === 'download') && parts[1]) {
+                return decodeURIComponent(parts[1]);
+            }
+            return '';
+        }
+
+        function iaExtOf(name) {
+            const base = String(name || '').split('/').pop();
+            const idx = base.lastIndexOf('.');
+            return idx > 0 ? base.slice(idx + 1).toLowerCase() : '';
+        }
+
+        function iaIsAuxiliary(f) {
+            return f.source !== 'original' ||
+                f.name.startsWith('__') ||
+                f.name.startsWith('_') ||
+                f.name.endsWith('_meta.sqlite') ||
+                f.name.endsWith('_files.xml') ||
+                f.name.endsWith('_meta.xml');
+        }
+
+        function iaBuildDownloadUrl(identifier, fileName) {
+            return 'https://archive.org/download/' +
+                encodeURIComponent(identifier) + '/' +
+                String(fileName).split('/').map(encodeURIComponent).join('/');
+        }
+
+        function iaTitleFromFileName(fileName) {
+            const base = decodeURIComponent(String(fileName || '').split('/').pop() || '');
+            return base.replace(/\.(pdf|cbz)$/i, '').replace(/[_-]+/g, ' ').trim();
+        }
+
+        function iaSetStats(text, isError = false) {
+            const el = document.getElementById('iaStats');
+            el.className = isError ? 'ia-stats error' : 'ia-stats';
+            el.textContent = text;
+        }
+
+        function iaFilteredFiles() {
+            const exts = document.getElementById('iaFilter').value
+                .split(',')
+                .map(x => x.trim().toLowerCase().replace(/^\./, ''))
+                .filter(Boolean);
+            const q = document.getElementById('iaSearch').value.trim().toLowerCase();
+            const originalsOnly = document.getElementById('iaOriginalsOnly').checked;
+            const includeHidden = document.getElementById('iaIncludeHidden').checked;
+
+            return iaState.files.filter(f => {
+                if (!includeHidden && iaIsAuxiliary(f)) return false;
+                if (originalsOnly && f.source !== 'original') return false;
+                if (exts.length && !exts.includes(iaExtOf(f.name))) return false;
+                if (q && !f.name.toLowerCase().includes(q)) return false;
+                return true;
+            });
+        }
+
+        function iaUseSingleFile(file) {
+            const url = iaBuildDownloadUrl(iaState.identifier, file.name);
+            const fmt = detectFormatFromNameOrUrl(file.name);
+            const titleInput = document.getElementById('titleInput');
+            const formatSelect = document.getElementById('formatSelect');
+
+            document.getElementById('sourceUrlInput').value = url;
+            if (fmt === 'pdf' || fmt === 'cbz') {
+                formatSelect.value = fmt;
+            } else {
+                formatSelect.value = 'auto';
+            }
+            if (!titleInput.value.trim()) {
+                titleInput.value = iaTitleFromFileName(file.name);
+            }
+            updateConvertButtonState();
+            updateFormatBadge();
+            addLog(`Loaded Archive.org file into form: ${file.name}`, 'info');
+            document.getElementById('sourceUrlInput').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function iaUpdateSelectionUi() {
+            const visible = iaFilteredFiles();
+            iaState.visible = visible;
+            const visibleSelected = visible.filter(f => iaState.selected.has(f.name)).length;
+            const convertibleSelectedCount = iaState.files.filter(f => {
+                if (!iaState.selected.has(f.name)) return false;
+                const ext = iaExtOf(f.name);
+                return ext === 'pdf' || ext === 'cbz';
+            }).length;
+
+            document.getElementById('iaSelectionCount').textContent =
+                `${iaState.selected.size} selected (${convertibleSelectedCount} PDF/CBZ)`;
+
+            document.getElementById('iaBatchConvertBtn').disabled = isProcessing || convertibleSelectedCount === 0;
+            document.getElementById('iaMakeScriptBtn').disabled = iaState.selected.size === 0;
+
+            iaSetStats(
+                `${iaState.files.length} total files · ${visible.length} match filters · ${visibleSelected} visible selected`
+            );
+
+            const listEl = document.getElementById('iaFileList');
+            listEl.innerHTML = '';
+            if (!visible.length) {
+                listEl.innerHTML = '<div class="active-job-sub" style="padding:14px;">No files match the current filters.</div>';
+                return;
+            }
+
+            const frag = document.createDocumentFragment();
+            visible.forEach(f => {
+                const row = document.createElement('div');
+                row.className = 'ia-file-row';
+
+                const cb = document.createElement('input');
+                cb.type = 'checkbox';
+                cb.checked = iaState.selected.has(f.name);
+                cb.addEventListener('change', () => {
+                    if (cb.checked) iaState.selected.add(f.name);
+                    else iaState.selected.delete(f.name);
+                    iaUpdateSelectionUi();
+                });
+
+                const nameSpan = document.createElement('span');
+                nameSpan.className = 'ia-file-name';
+                nameSpan.textContent = f.name;
+
+                const metaSpan = document.createElement('span');
+                metaSpan.className = 'ia-file-meta';
+                metaSpan.textContent = formatFileSize(f.size) + (f.format ? ` · ${f.format}` : '');
+
+                const actionWrap = document.createElement('span');
+                actionWrap.className = 'ia-file-action';
+                const ext = iaExtOf(f.name);
+                if (ext === 'pdf' || ext === 'cbz') {
+                    const useBtn = document.createElement('button');
+                    useBtn.type = 'button';
+                    useBtn.className = 'btn btn-secondary btn-sm';
+                    useBtn.textContent = 'Use';
+                    useBtn.addEventListener('click', () => iaUseSingleFile(f));
+                    actionWrap.appendChild(useBtn);
+                }
+
+                row.append(cb, nameSpan, metaSpan, actionWrap);
+                frag.appendChild(row);
+            });
+            listEl.appendChild(frag);
+        }
+
+        async function iaLoadItem() {
+            const rawUrl = document.getElementById('iaItemUrl').value.trim();
+            const id = iaParseIdentifier(rawUrl);
+            if (!id) {
+                iaSetStats('Error: Enter a valid https://archive.org/details/IDENTIFIER URL.', true);
+                return;
+            }
+
+            const loadBtn = document.getElementById('iaLoadBtn');
+            loadBtn.disabled = true;
+            document.getElementById('iaScriptBox').classList.remove('show');
+            iaSetStats(`Fetching metadata for ${id}...`);
+
+            try {
+                const res = await fetch(`https://archive.org/metadata/${encodeURIComponent(id)}`, {
+                    headers: { Accept: 'application/json' }
+                });
+                if (!res.ok) throw new Error(`Archive.org returned HTTP ${res.status}`);
+                const data = await res.json();
+                if (data.error) throw new Error(data.error);
+                if (!Array.isArray(data.files)) throw new Error('Metadata response did not contain a file list.');
+
+                iaState.identifier = id;
+                iaState.files = data.files
+                    .filter(f => f && typeof f.name === 'string')
+                    .map(f => Object.assign({}, f));
+                iaState.selected.clear();
+
+                document.getElementById('iaItemTitle').textContent = data.metadata?.title || id;
+                document.getElementById('iaItemId').textContent = `(${id})`;
+                document.getElementById('iaFolder').value = `${id.replace(/[^A-Za-z0-9._-]+/g, '_')}_downloads`;
+                document.getElementById('iaSelectVisibleBtn').disabled = false;
+                document.getElementById('iaSelectAllBtn').disabled = false;
+                document.getElementById('iaClearSelectionBtn').disabled = false;
+
+                // Auto-select matching PDF/CBZ files on load for convenience
+                iaFilteredFiles().forEach(f => {
+                    const ext = iaExtOf(f.name);
+                    if (ext === 'pdf' || ext === 'cbz') iaState.selected.add(f.name);
+                });
+
+                iaUpdateSelectionUi();
+                addLog(`Loaded Archive.org item "${data.metadata?.title || id}" (${iaState.files.length} files).`, 'success');
+            } catch (err) {
+                iaSetStats(`Error: ${err.message || String(err)}`, true);
+                addLog(`Archive.org load failed: ${err.message || String(err)}`, 'error');
+            } finally {
+                loadBtn.disabled = false;
+            }
+        }
+
+        async function iaBatchConvertSelected() {
+            if (isProcessing) return;
+            const chosen = iaState.files.filter(f => {
+                if (!iaState.selected.has(f.name)) return false;
+                const ext = iaExtOf(f.name);
+                return ext === 'pdf' || ext === 'cbz';
+            });
+
+            if (!chosen.length) {
+                iaSetStats('Error: Select at least one .pdf or .cbz file to batch convert.', true);
+                return;
+            }
+
+            isProcessing = true;
+            updateConvertButtonState();
+            iaUpdateSelectionUi();
+
+            const progressContainer = document.getElementById('progressContainer');
+            const progressFill = document.getElementById('progressFill');
+            const progressText = document.getElementById('progressText');
+            progressContainer.style.display = 'block';
+            jobStartedAt = Date.now();
+            updateElapsedLabel();
+            if (elapsedTimer) clearInterval(elapsedTimer);
+            elapsedTimer = setInterval(updateElapsedLabel, 1000);
+
+            addLog(`Starting batch conversion for ${chosen.length} Archive.org file(s)...`, 'info');
+            let queuedCount = 0;
+
+            for (let i = 0; i < chosen.length; i++) {
+                const file = chosen[i];
+                const url = iaBuildDownloadUrl(iaState.identifier, file.name);
+                const fmt = iaExtOf(file.name);
+                const title = iaTitleFromFileName(file.name);
+
+                const pct = Math.round(((i + 1) / chosen.length) * 100);
+                progressFill.style.width = `${pct}%`;
+                progressText.textContent = `Queueing ${i + 1}/${chosen.length}: ${file.name}`;
+
+                try {
+                    await dispatchConversionJob(url, title, fmt, false);
+                    queuedCount++;
+                    addLog(`[${i + 1}/${chosen.length}] Queued ${file.name} (${fmt.toUpperCase()})`, 'success');
+                } catch (err) {
+                    addLog(`[${i + 1}/${chosen.length}] Failed to queue ${file.name}: ${err.message}`, 'error');
+                }
+
+                if (i < chosen.length - 1) {
+                    await new Promise(r => setTimeout(r, 800));
+                }
+            }
+
+            if (elapsedTimer) {
+                clearInterval(elapsedTimer);
+                elapsedTimer = null;
+            }
+            progressText.textContent = `Batch complete: ${queuedCount}/${chosen.length} queued. Track live status below or on In Progress.`;
+            addLog(`Batch dispatch finished: ${queuedCount}/${chosen.length} file(s) queued.`, 'success');
+            isProcessing = false;
+            updateConvertButtonState();
+            iaUpdateSelectionUi();
+        }
+
+        function iaShellQuote(s) {
+            return "'" + String(s).replace(/'/g, "'\\''") + "'";
+        }
+
+        function iaSafeFolder(s) {
+            return s.trim().replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^\.+/, '') || 'archive_download';
+        }
+
+        function iaMakeScript() {
+            const chosen = iaState.files.filter(f => iaState.selected.has(f.name));
+            if (!chosen.length) return;
+            const folder = iaSafeFolder(document.getElementById('iaFolder').value);
+            const delay = Math.max(0, Math.min(60, Number(document.getElementById('iaDelay').value) || 0));
+            const lines = [
+                '#!/usr/bin/env bash',
+                'set -u',
+                '',
+                '# Archive.org download script',
+                '# Item: ' + iaState.identifier,
+                '# Files selected: ' + chosen.length,
+                '',
+                'SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"',
+                'cd "$SCRIPT_DIR" || exit 1',
+                'OUT_DIR=' + iaShellQuote(folder),
+                'mkdir -p "$OUT_DIR" || exit 1',
+                'echo "Downloading ' + chosen.length + ' file(s) from Archive.org..."',
+                ''
+            ];
+            chosen.forEach((f, idx) => {
+                const url = iaBuildDownloadUrl(iaState.identifier, f.name);
+                lines.push('echo "[' + (idx + 1) + '/' + chosen.length + '] ' + f.name.replace(/["\\$`]/g, '\\$&') + '"');
+                lines.push('FILE_PATH=' + '"$OUT_DIR"/' + iaShellQuote(f.name));
+                lines.push('mkdir -p "$(dirname "$FILE_PATH")"');
+                lines.push('curl --fail --location --retry 3 --retry-all-errors --continue-at - --output ' + '"$FILE_PATH" ' + iaShellQuote(url));
+                lines.push('if [ "$?" -ne 0 ]; then echo "FAILED: ' + f.name.replace(/["\\$`]/g, '\\$&') + '"; fi');
+                if (delay > 0 && idx < chosen.length - 1) lines.push('sleep ' + delay);
+                lines.push('');
+            });
+            lines.push('echo "Download run finished. Files are in: $OUT_DIR"');
+            lines.push('');
+
+            const rawName = (document.getElementById('iaScriptName').value.trim() || 'download_archive.sh').replace(/[^A-Za-z0-9._-]/g, '_');
+            iaState.scriptName = rawName.endsWith('.sh') ? rawName : rawName + '.sh';
+            iaState.scriptContents = lines.join('\n');
+
+            document.getElementById('iaScriptOutput').value = [
+                'cat <<\'EOF\' > ' + iaShellQuote(iaState.scriptName),
+                iaState.scriptContents,
+                'EOF',
+                '',
+                'chmod +x ' + iaShellQuote(iaState.scriptName),
+                './' + iaShellQuote(iaState.scriptName),
+                ''
+            ].join('\n');
+
+            document.getElementById('iaScriptBox').classList.add('show');
+            iaSetStats(`Generated ${iaState.scriptName} for ${chosen.length} selected file(s).`);
+        }
+
+        function iaDownloadScript() {
+            const blob = new Blob([iaState.scriptContents || document.getElementById('iaScriptOutput').value], {
+                type: 'text/x-shellscript;charset=utf-8'
+            });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = iaState.scriptName;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+        }
+
+        async function iaCopyScript() {
+            const text = document.getElementById('iaScriptOutput').value;
+            try {
+                await navigator.clipboard.writeText(text);
+            } catch {
+                const t = document.createElement('textarea');
+                t.value = text;
+                document.body.appendChild(t);
+                t.select();
+                document.execCommand('copy');
+                t.remove();
+            }
+            iaSetStats('Copied Terminal block to clipboard.');
         }
 
         function isSupportedArchiveFile(file) {
@@ -1068,6 +1673,36 @@
 
         document.getElementById('formatSelect').addEventListener('change', updateFormatBadge);
 
+        document.getElementById('iaLoadBtn').addEventListener('click', iaLoadItem);
+        document.getElementById('iaItemUrl').addEventListener('keydown', e => {
+            if (e.key === 'Enter') iaLoadItem();
+        });
+        document.getElementById('iaBatchConvertBtn').addEventListener('click', iaBatchConvertSelected);
+        document.getElementById('iaMakeScriptBtn').addEventListener('click', iaMakeScript);
+        document.getElementById('iaDownloadScriptBtn').addEventListener('click', iaDownloadScript);
+        document.getElementById('iaCopyScriptBtn').addEventListener('click', iaCopyScript);
+        ['iaFilter', 'iaSearch', 'iaOriginalsOnly', 'iaIncludeHidden'].forEach(id => {
+            document.getElementById(id).addEventListener('input', iaUpdateSelectionUi);
+        });
+        document.getElementById('iaPreset').addEventListener('change', e => {
+            document.getElementById('iaFilter').value = e.target.value;
+            iaUpdateSelectionUi();
+        });
+        document.getElementById('iaSelectVisibleBtn').addEventListener('click', () => {
+            iaFilteredFiles().forEach(f => iaState.selected.add(f.name));
+            iaUpdateSelectionUi();
+        });
+        document.getElementById('iaSelectAllBtn').addEventListener('click', () => {
+            iaState.files
+                .filter(f => document.getElementById('iaIncludeHidden').checked || !iaIsAuxiliary(f))
+                .forEach(f => iaState.selected.add(f.name));
+            iaUpdateSelectionUi();
+        });
+        document.getElementById('iaClearSelectionBtn').addEventListener('click', () => {
+            iaState.selected.clear();
+            iaUpdateSelectionUi();
+        });
+
         const origin = window.location.origin;
         document.getElementById('dispatchExample').textContent =
 `curl -X POST ${origin}/api/dispatch \\
@@ -1091,6 +1726,12 @@
         document.getElementById('dropZone').addEventListener('click', selectFile);
         document.getElementById('convertBtn').addEventListener('click', convertSource);
         document.getElementById('clearLogsBtn').addEventListener('click', clearLogs);
+
+        const initialIaUrl = new URL(window.location.href).searchParams.get('ia_url');
+        if (initialIaUrl) {
+            document.getElementById('iaItemUrl').value = initialIaUrl;
+            iaLoadItem();
+        }
 
         updateFormatBadge();
         renderTrackedJobsBox();
