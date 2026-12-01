@@ -1,21 +1,4 @@
 {
-  "f0ce3fedbb9b903e57896a1ee3a99406": {
-    "id": "f0ce3fedbb9b903e57896a1ee3a99406",
-    "title": "computer_shopper_march_1987",
-    "display_title": "computer shopper march 1987",
-    "source_url": "https://archive.org/download/computer-shopper-march-1987/computer-shopper-march-1987.pdf",
-    "format": "pdf",
-    "stage": "uploading",
-    "status": "in_progress",
-    "message": "Uploading flipbook_f0ce3fedbb9b903e57896a1ee3a99406.zip (1513.77 MB) to GitHub Release...",
-    "percent": 88,
-    "current_page": 440,
-    "total_pages": 440,
-    "updated_at": "2026-12-01T21:42:58.251063+00:00",
-    "zip_size_mb": 1513.77,
-    "release_tag": "flipbook-computer-shopper-march-1987-f0ce3fedbb",
-    "raw_dir": "raw_flipbooks/computer_shopper_march_1987"
-  },
   "a4f388c7dea6773ae49bfa6d4da94085": {
     "id": "a4f388c7dea6773ae49bfa6d4da94085",
     "title": "Computer_Shopper_December_1986_Vol_6_Num_12_Atari_Articles",
@@ -37,5 +20,27 @@
     "html_url": "https://html.macosxjs.com/?https%3A%2F%2Fraw.githubusercontent.com%2Figiteam%2Fflipbook%2Frefs%2Fheads%2Fmain%2Fraw_flipbooks%2FComputer_Shopper_December_1986_Vol_6_Num_12_Atari_Articles%2FComputer_Shopper_December_1986_Vol_6_Num_12_Atari_Articles_flipbook.html",
     "raw_html_url": "https://raw.githubusercontent.com/igiteam/flipbook/refs/heads/main/raw_flipbooks/Computer_Shopper_December_1986_Vol_6_Num_12_Atari_Articles/Computer_Shopper_December_1986_Vol_6_Num_12_Atari_Articles_flipbook.html",
     "raw_dir": "raw_flipbooks/Computer_Shopper_December_1986_Vol_6_Num_12_Atari_Articles"
+  },
+  "f0ce3fedbb9b903e57896a1ee3a99406": {
+    "id": "f0ce3fedbb9b903e57896a1ee3a99406",
+    "title": "computer_shopper_march_1987",
+    "display_title": "computer shopper march 1987",
+    "source_url": "https://archive.org/download/computer-shopper-march-1987/computer-shopper-march-1987.pdf",
+    "format": "pdf",
+    "stage": "completed",
+    "status": "completed",
+    "message": "Completed 440 pages (1513.77 MB ZIP)",
+    "percent": 100,
+    "current_page": 440,
+    "total_pages": 440,
+    "updated_at": "2026-12-01T21:43:53.572031+00:00",
+    "zip_size_mb": 1513.77,
+    "release_tag": "flipbook-computer-shopper-march-1987-f0ce3fedbb",
+    "zip_url": "https://github.com/igiteam/flipbook/releases/download/flipbook-computer-shopper-march-1987-f0ce3fedbb/flipbook_f0ce3fedbb9b903e57896a1ee3a99406.zip",
+    "cover_url": "https://raw.githubusercontent.com/igiteam/flipbook/refs/heads/main/flipbookfavs/f0ce3fedbb9b903e57896a1ee3a99406_cover.png",
+    "og_image_url": "https://raw.githubusercontent.com/igiteam/flipbook/refs/heads/main/flipbookfavs/f0ce3fedbb9b903e57896a1ee3a99406_cover.png",
+    "html_url": "https://html.macosxjs.com/?https%3A%2F%2Fraw.githubusercontent.com%2Figiteam%2Fflipbook%2Frefs%2Fheads%2Fmain%2Fraw_flipbooks%2Fcomputer_shopper_march_1987%2Fcomputer_shopper_march_1987_flipbook.html",
+    "raw_html_url": "https://raw.githubusercontent.com/igiteam/flipbook/refs/heads/main/raw_flipbooks/computer_shopper_march_1987/computer_shopper_march_1987_flipbook.html",
+    "raw_dir": "raw_flipbooks/computer_shopper_march_1987"
   }
 }
