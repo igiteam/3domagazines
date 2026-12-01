@@ -553,8 +553,80 @@
         </div>
 
         <div class="card">
-            <h2>🌐 Import &amp; Batch Convert from Archive.org</h2>
-            <p class="card-subtitle">Load an Archive.org item, pick one PDF/CBZ into the form below, or batch-queue multiple selected PDF/CBZ files directly.</p>
+            <h2>📄 Convert PDF or CBZ</h2>
+
+            <!-- Drop Zone for File Selection -->
+            <div class="drop-zone" id="dropZone">
+                <div class="icon">📖</div>
+                <h3>Drag &amp; Drop PDF or CBZ Here</h3>
+                <p>or click to choose a .pdf or .cbz file to fill the title and format</p>
+                <p style="font-size: 12px; margin-top: 10px;">Enter a public URL below to build your flipbook</p>
+            </div>
+
+            <div class="file-info" id="fileInfo">
+                <div class="file-name" id="fileName"></div>
+                <div class="file-size" id="fileSize"></div>
+            </div>
+
+            <!-- SOURCE URL & DETAILS -->
+            <div class="divider">
+                <span>SOURCE URL &amp; DETAILS</span>
+            </div>
+
+            <div class="url-section">
+                <label class="field-label" for="sourceUrlInput">Public PDF or CBZ URL *</label>
+                <input type="url" id="sourceUrlInput" class="url-input" placeholder="https://example.com/magazine.pdf or https://example.com/comic.cbz">
+
+                <label class="field-label" for="formatSelect">Source Format <span id="detectedFormatBadge" class="format-badge">AUTO</span></label>
+                <select id="formatSelect" class="format-select">
+                    <option value="auto" selected>Auto-detect from URL or file</option>
+                    <option value="pdf">PDF (.pdf)</option>
+                    <option value="cbz">CBZ Comic Archive (.cbz)</option>
+                </select>
+
+                <label class="field-label" for="titleInput">Custom Title (optional)</label>
+                <input type="text" id="titleInput" class="url-input" placeholder="Leave blank to use filename">
+
+                <div class="url-hint">Supports public .pdf and .cbz links. Larger books can take several minutes to process.</div>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn btn-primary" id="convertBtn" disabled>🔄 Convert to FlipBook</button>
+                <a href="/inprogress.html" class="btn btn-secondary">⏳ View In-Progress Queue</a>
+                <button class="btn btn-secondary" id="clearLogsBtn">🗑️ Clear Logs</button>
+            </div>
+
+            <div class="progress-container" id="progressContainer">
+                <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+                <div class="progress-meta">
+                    <div class="progress-text" id="progressText">Preparing...</div>
+                    <div class="progress-elapsed" id="progressElapsed">Elapsed: 0m 00s</div>
+                </div>
+            </div>
+
+            <div class="active-jobs-box" id="activeJobsBox">
+                <div class="active-jobs-header">
+                    <span class="active-jobs-title">⏳ Session Conversions</span>
+                    <a href="/inprogress.html" class="back-link" style="padding: 5px 10px; font-size: 12px;">Open Full Progress View →</a>
+                </div>
+                <div id="activeJobsList">
+                    <div class="active-job-sub">No jobs started in this session yet.</div>
+                </div>
+            </div>
+
+            <div class="log-area" id="logArea">
+                <div class="log-line log-info">✨ Ready! Enter a public PDF or CBZ URL to start a conversion.</div>
+            </div>
+
+            <div class="result-area" id="resultArea">
+                <h3 style="margin-bottom: 15px;" id="resultHeading">🚀 Conversion Started</h3>
+                <div class="result-links" id="resultLinks"></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>🌐 Import &amp; Batch from Archive.org</h2>
+            <p class="card-subtitle">Load an Archive.org item, send a single file into the form above, or batch-queue multiple PDF/CBZ files.</p>
 
             <div class="ia-bar">
                 <input id="iaItemUrl" type="url" class="ia-input" placeholder="https://archive.org/details/item-identifier" aria-label="Archive.org item URL">
@@ -630,79 +702,6 @@
                     <button type="button" class="btn btn-primary btn-sm" id="iaDownloadScriptBtn">Download .sh</button>
                     <button type="button" class="btn btn-secondary btn-sm" id="iaCopyScriptBtn">Copy Block</button>
                 </div>
-            </div>
-        </div>
-
-        <div class="card">
-            <h2>📄 Convert PDF or CBZ</h2>
-
-            <!-- Drop Zone for File Selection -->
-            <div class="drop-zone" id="dropZone">
-                <div class="icon">📖</div>
-                <h3>Drag &amp; Drop PDF or CBZ Here</h3>
-                <p>or click to choose a .pdf or .cbz file to fill the title and format</p>
-                <p style="font-size: 12px; margin-top: 10px;">Enter a public URL below to build your flipbook</p>
-            </div>
-
-            <div class="file-info" id="fileInfo">
-                <div class="file-name" id="fileName"></div>
-                <div class="file-size" id="fileSize"></div>
-            </div>
-
-            <!-- OR Divider -->
-            <div class="divider">
-                <span>SOURCE URL &amp; DETAILS</span>
-            </div>
-
-            <!-- URL, Format & Optional Title Input Section -->
-            <div class="url-section">
-                <label class="field-label" for="sourceUrlInput">Public PDF or CBZ URL *</label>
-                <input type="url" id="sourceUrlInput" class="url-input" placeholder="https://example.com/magazine.pdf or https://example.com/comic.cbz">
-
-                <label class="field-label" for="formatSelect">Source Format <span id="detectedFormatBadge" class="format-badge">AUTO</span></label>
-                <select id="formatSelect" class="format-select">
-                    <option value="auto" selected>Auto-detect from URL or file</option>
-                    <option value="pdf">PDF (.pdf)</option>
-                    <option value="cbz">CBZ Comic Archive (.cbz)</option>
-                </select>
-
-                <label class="field-label" for="titleInput">Custom Title (optional)</label>
-                <input type="text" id="titleInput" class="url-input" placeholder="Leave blank to use filename">
-
-                <div class="url-hint">Supports public .pdf and .cbz links. Larger books can take several minutes to process.</div>
-            </div>
-
-            <div class="btn-group">
-                <button class="btn btn-primary" id="convertBtn" disabled>🔄 Convert to FlipBook</button>
-                <a href="/inprogress.html" class="btn btn-secondary">⏳ View In-Progress Queue</a>
-                <button class="btn btn-secondary" id="clearLogsBtn">🗑️ Clear Logs</button>
-            </div>
-
-            <div class="progress-container" id="progressContainer">
-                <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
-                <div class="progress-meta">
-                    <div class="progress-text" id="progressText">Preparing...</div>
-                    <div class="progress-elapsed" id="progressElapsed">Elapsed: 0m 00s</div>
-                </div>
-            </div>
-
-            <div class="active-jobs-box" id="activeJobsBox">
-                <div class="active-jobs-header">
-                    <span class="active-jobs-title">⏳ Session Conversions</span>
-                    <a href="/inprogress.html" class="back-link" style="padding: 5px 10px; font-size: 12px;">Open Full Progress View →</a>
-                </div>
-                <div id="activeJobsList">
-                    <div class="active-job-sub">No jobs started in this session yet.</div>
-                </div>
-            </div>
-
-            <div class="log-area" id="logArea">
-                <div class="log-line log-info">✨ Ready! Enter a public PDF or CBZ URL to start a conversion.</div>
-            </div>
-
-            <div class="result-area" id="resultArea">
-                <h3 style="margin-bottom: 15px;" id="resultHeading">🚀 Conversion Started</h3>
-                <div class="result-links" id="resultLinks"></div>
             </div>
         </div>
 
@@ -1430,7 +1429,6 @@
                 document.getElementById('iaSelectAllBtn').disabled = false;
                 document.getElementById('iaClearSelectionBtn').disabled = false;
 
-                // Auto-select matching PDF/CBZ files on load for convenience
                 iaFilteredFiles().forEach(f => {
                     const ext = iaExtOf(f.name);
                     if (ext === 'pdf' || ext === 'cbz') iaState.selected.add(f.name);
