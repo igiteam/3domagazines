@@ -7,11 +7,11 @@
     "format": "pdf",
     "stage": "rendering",
     "status": "in_progress",
-    "message": "Rendering page 42 of 440",
-    "percent": 17,
-    "current_page": 42,
+    "message": "Rendering page 44 of 440",
+    "percent": 18,
+    "current_page": 44,
     "total_pages": 440,
-    "updated_at": "2026-12-01T20:52:56.512284+00:00"
+    "updated_at": "2026-12-01T20:53:12.380473+00:00"
   },
   "a4f388c7dea6773ae49bfa6d4da94085": {
     "id": "a4f388c7dea6773ae49bfa6d4da94085",
