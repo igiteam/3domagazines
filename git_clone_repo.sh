@@ -18,7 +18,7 @@ set -euo pipefail
 
 # ====== CONFIG ======
 OLD_OWNER="igiteam"
-OLD_REPO="pdftoflipbook"
+OLD_REPO="flipbook"
 DEFAULT_NEW_OWNER="igiteam"
 BLOAT_THRESHOLD_BYTES=$((5 * 1024 * 1024)) # 5 MB threshold for auto-flagging bloat
 # ====================
