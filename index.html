@@ -3,30 +3,26 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Flibook Magazines - Shelf Archive</title>
+    <title>Flipbook Magazines - Shelf Archive</title>
     <meta name="description" content="Browse, search, and read retro magazine and comic flipbooks on an interactive bookshelf archive.">
     <meta name="theme-color" content="#1a0f08">
 
-    <link rel="icon" href="https://raw.githubusercontent.com/igiteam/flipbook/refs/heads/main/pdf_flipbook.png" type="image/png">
-    <link rel="apple-touch-icon" href="https://raw.githubusercontent.com/igiteam/flipbook/refs/heads/main/pdf_flipbook.png" sizes="180x180">
+    <link rel="icon" href="./pdf_flipbook.png" type="image/png">
+    <link rel="apple-touch-icon" href="./pdf_flipbook.png" sizes="180x180">
 
-    <!-- Open Graph / Social Media -->
     <meta property="og:type" content="website">
-    <meta property="og:url" content="https://flipbook.macosxjs.com/">
-    <meta property="og:title" content="Flibook Magazines - Shelf Archive">
+    <meta property="og:title" content="Flipbook Magazines - Shelf Archive">
     <meta property="og:description" content="Browse, search, and read retro magazine and comic flipbooks on an interactive bookshelf archive.">
-    <meta property="og:image" content="https://raw.githubusercontent.com/igiteam/flipbook/refs/heads/main/og-shelf.png">
+    <meta property="og:image" content="./og-shelf.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Flibook Magazines - Shelf Archive">
+    <meta property="og:image:alt" content="Flipbook Magazines - Shelf Archive">
 
-    <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:url" content="https://flipbook.macosxjs.com/">
-    <meta name="twitter:title" content="Flibook Magazines - Shelf Archive">
+    <meta name="twitter:title" content="Flipbook Magazines - Shelf Archive">
     <meta name="twitter:description" content="Browse, search, and read retro magazine and comic flipbooks on an interactive bookshelf archive.">
-    <meta name="twitter:image" content="https://raw.githubusercontent.com/igiteam/flipbook/refs/heads/main/og-shelf.png">
-    <meta name="twitter:image:alt" content="Flibook Magazines - Shelf Archive">
+    <meta name="twitter:image" content="./og-shelf.png">
+    <meta name="twitter:image:alt" content="Flipbook Magazines - Shelf Archive">
     <style>
         :root {
             --zoom: 1;
@@ -88,7 +84,7 @@
             width: 100%;
             min-height: 100%;
             position: relative;
-            background-image: url('https://raw.githubusercontent.com/igiteam/flipbook/refs/heads/main/bg_normal_shelf.png');
+            background-image: url('./bg_normal_shelf.png');
             background-repeat: repeat;
             background-position: top left;
             background-size: calc(2048px * var(--zoom)) auto;
@@ -173,7 +169,7 @@
             mask-image: linear-gradient(to right, transparent 0%, black 3%, black 97%, transparent 100%),
                 linear-gradient(to bottom, transparent 0%, black 3%, black 97%, transparent 100%);
             mask-composite: intersect;
-            background: #2a1a10 url('https://raw.githubusercontent.com/igiteam/flipbook/refs/heads/main/123x180.png') center / cover no-repeat;
+            background: #2a1a10 url('./123x180.png') center / cover no-repeat;
         }
 
         .mag-name {
@@ -448,14 +444,14 @@
 
     <div class="shelf-container">
         <div id="bigshelf">
-            <div class="loading">📚 LOADING MAGAZINES FROM ARCHIVE...</div>
+            <div class="loading">📚 flipbooks...</div>
         </div>
     </div>
 
     <!-- Delicious Library Style Bottom Bar -->
     <div class="bottom-bar">
         <div class="bar-left">
-            <button id="addBtn" class="add-btn" title="Add Magazine">+</button>
+            <button id="addBtn" class="add-btn" title="Add Flipbook">+</button>
         </div>
 
         <div class="bar-center">
@@ -464,7 +460,7 @@
                     <circle cx="7" cy="7" r="4.8"></circle>
                     <path d="M10.8 10.8L14 14" stroke-linecap="round"></path>
                 </svg>
-                <input type="text" id="searchInput" placeholder="Search magazines…" autocomplete="off" spellcheck="false">
+                <input type="text" id="searchInput" placeholder="Search flipbooks…" autocomplete="off" spellcheck="false">
                 <span id="searchCount" class="search-count"></span>
                 <button id="searchClear" class="search-clear" title="Clear search (Esc)">×</button>
             </div>
@@ -484,20 +480,58 @@
         let itemsPerRow = 5;
         let currentQuery = '';
 
-        const jsonUrl = 'https://cdn.jsdelivr.net/gh/igiteam/flipbook@main/magazines.json';
-        const PLACEHOLDER_IMG = 'https://raw.githubusercontent.com/igiteam/flipbook/refs/heads/main/123x180.png';
+        const PLACEHOLDER_IMG = './123x180.png';
 
         const shelfBgImages = [
-            'https://raw.githubusercontent.com/igiteam/flipbook/refs/heads/main/bookshelfbg1.png',
-            'https://raw.githubusercontent.com/igiteam/flipbook/refs/heads/main/bookshelfbg2.png',
-            'https://raw.githubusercontent.com/igiteam/flipbook/refs/heads/main/bookshelfbg3.png'
+            './bookshelfbg1.png',
+            './bookshelfbg2.png',
+            './bookshelfbg3.png'
         ];
 
         const shelfImages = [
-            'https://raw.githubusercontent.com/igiteam/flipbook/refs/heads/main/bookshelf1.png',
-            'https://raw.githubusercontent.com/igiteam/flipbook/refs/heads/main/bookshelf2.png',
-            'https://raw.githubusercontent.com/igiteam/flipbook/refs/heads/main/bookshelf3.png'
+            './bookshelf1.png',
+            './bookshelf2.png',
+            './bookshelf3.png'
         ];
+
+        function detectRepoFromLocation() {
+            const override = window.FLIPBOOK_REPO || document.documentElement.dataset.repo || '';
+            if (/^[^/\s]+\/[^/\s]+$/.test(override.trim())) {
+                const [owner, repo] = override.trim().split('/');
+                return { owner, repo };
+            }
+
+            const host = window.location.hostname || '';
+            const parts = window.location.pathname.split('/').filter(Boolean);
+            const ghMatch = host.match(/^([^.]+)\.github\.io$/i);
+            if (ghMatch && parts[0]) {
+                return { owner: ghMatch[1], repo: parts[0] };
+            }
+
+            return { owner: 'igiteam', repo: 'flipbook' };
+        }
+
+        function getCatalogCandidates() {
+            const { owner, repo } = detectRepoFromLocation();
+            const isGitHubPages = /(^|\.)github\.io$/i.test(window.location.hostname || '');
+            const candidates = [];
+
+            if (!isGitHubPages) {
+                candidates.push('./magazines.json');
+            }
+            candidates.push(`https://cdn.jsdelivr.net/gh/${owner}/${repo}@main/magazines.json`);
+            candidates.push(`https://raw.githubusercontent.com/${owner}/${repo}/refs/heads/main/magazines.json`);
+            return [...new Set(candidates)];
+        }
+
+        function extractItemsList(data) {
+            if (Array.isArray(data)) return data;
+            if (!data || typeof data !== 'object') return null;
+            if (Array.isArray(data.history)) return data.history;
+            if (Array.isArray(data.magazines)) return data.magazines;
+            if (Array.isArray(data.items)) return data.items;
+            return null;
+        }
 
         function loadSavedZoom() {
             const saved = localStorage.getItem('pczone-mag-zoom');
@@ -617,8 +651,8 @@
         }
 
         function formatDisplayTitle(mag) {
-            let raw = mag.display_title || mag.original_name || mag.title || 'PC Zone Magazine';
-            raw = raw.replace(/\.pdf$/i, '').replace(/_/g, ' ');
+            let raw = mag.display_title || mag.original_name || mag.title || 'Flipbook';
+            raw = raw.replace(/\.(pdf|cbz)$/i, '').replace(/_/g, ' ');
             if (raw.includes('  ')) raw = raw.replace(/\s+/g, ' ');
             return raw.trim();
         }
@@ -628,28 +662,56 @@
             return `${baseUrl}${sep}_t=${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
         }
 
+        async function fetchFirstAvailableCatalog() {
+            const candidates = getCatalogCandidates();
+            let lastError = null;
+
+            for (const candidateUrl of candidates) {
+                try {
+                    const response = await fetch(buildUncachedJsonUrl(candidateUrl), {
+                        cache: 'no-store'
+                    });
+                    if (!response.ok) {
+                        lastError = new Error(`HTTP error! status: ${response.status}`);
+                        continue;
+                    }
+                    const data = await response.json();
+                    const list = extractItemsList(data);
+                    if (!list) {
+                        lastError = new Error('Invalid JSON structure: missing history list');
+                        continue;
+                    }
+                    return list;
+                } catch (err) {
+                    lastError = err;
+                }
+            }
+
+            throw lastError || new Error('Unable to load magazines.json');
+        }
+
         async function loadMagazinesFromJson() {
             const shelfDiv = document.getElementById('bigshelf');
-            shelfDiv.innerHTML = '<div class="loading">📚 LOADING MAGAZINES FROM ARCHIVE...</div>';
+            shelfDiv.innerHTML = '<div class="loading">📚 flipbooks...</div>';
 
             try {
-                const freshUrl = buildUncachedJsonUrl(jsonUrl);
-                const response = await fetch(freshUrl, {
-                    cache: 'no-store'
-                });
-                if (!response.ok) {
-                    throw new Error(`HTTP error! status: ${response.status}`);
-                }
-                const data = await response.json();
+                const rawList = await fetchFirstAvailableCatalog();
 
-                if (!data || !data.success || !Array.isArray(data.history)) {
-                    throw new Error('Invalid JSON structure: missing history array or success flag');
+                if (rawList.length === 0) {
+                    magazines = [];
+                    document.getElementById('searchCount').textContent = '0';
+                    document.getElementById('topNoResults').classList.remove('visible');
+                    shelfDiv.innerHTML = '<div class="loading">No flipbooks</div>';
+                    return;
                 }
 
                 const uniqueMagMap = new Map();
-                for (const item of data.history) {
-                    if (item && item.id && !uniqueMagMap.has(item.id)) {
-                        uniqueMagMap.set(item.id, item);
+                for (let i = 0; i < rawList.length; i++) {
+                    const item = rawList[i];
+                    if (!item) continue;
+                    const key = item.id || item.html_url || item.title || `item-${i}`;
+                    if (!uniqueMagMap.has(key)) {
+                        uniqueMagMap.set(key, item);
                     }
                 }
 
@@ -658,7 +720,7 @@
                 magazines = uniqueMagazines.map(mag => {
                     const displayTitle = formatDisplayTitle(mag);
                     const originalTitle = mag.title || '';
-                    const thumbnailUrl = mag.cover_url || PLACEHOLDER_IMG;
+                    const thumbnailUrl = mag.cover_url || mag.thumbnail_url || PLACEHOLDER_IMG;
                     const pdfUrl = mag.html_url || '#';
                     const searchText = `${displayTitle} ${originalTitle} ${mag.original_name || ''} ${mag.id || ''}`.toLowerCase();
 
@@ -697,7 +759,7 @@
                 magazines.forEach((mag, index) => {
                     const coverUrl = mag.imageUrl && mag.imageUrl !== '#' ? mag.imageUrl : PLACEHOLDER_IMG;
                     const pdfUrl = mag.pdfUrl;
-                    const displayTitle = mag.title || `Magazine ${index + 1}`;
+                    const displayTitle = mag.title || `Flipbook ${index + 1}`;
 
                     const itemDiv = document.createElement('div');
                     itemDiv.className = 'shelf-item';
@@ -738,7 +800,7 @@
 
             } catch (error) {
                 console.error('Failed to load magazine JSON:', error);
-                shelfDiv.innerHTML = `<div class="loading" style="color: red;">❌ ERROR: Failed to load magazine data.<br>${error.message}</div>`;
+                shelfDiv.innerHTML = `<div class="loading" style="color: red;">❌ ERROR: Failed to load flipbook data.<br>${error.message}</div>`;
             }
         }
 
@@ -792,7 +854,7 @@
             });
 
             document.getElementById('addBtn').addEventListener('click', () => {
-                window.location.href = 'https://flipbook.macosxjs.com/upload';
+                window.location.href = './upload.html';
             });
         }
 
