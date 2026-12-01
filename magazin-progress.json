@@ -1,17 +1,17 @@
 {
   "f0ce3fedbb9b903e57896a1ee3a99406": {
     "id": "f0ce3fedbb9b903e57896a1ee3a99406",
-    "title": "computer shopper march 1987",
+    "title": "computer_shopper_march_1987",
     "display_title": "computer shopper march 1987",
     "source_url": "https://archive.org/download/computer-shopper-march-1987/computer-shopper-march-1987.pdf",
     "format": "pdf",
-    "stage": "queued",
+    "stage": "downloading",
     "status": "in_progress",
-    "message": "Queued \u2014 preparing runner environment...",
-    "percent": 2,
+    "message": "Downloading source archive...",
+    "percent": 5,
     "current_page": 0,
     "total_pages": 0,
-    "updated_at": "2026-12-01T20:46:15.016726+00:00"
+    "updated_at": "2026-12-01T20:46:39.580940+00:00"
   },
   "a4f388c7dea6773ae49bfa6d4da94085": {
     "id": "a4f388c7dea6773ae49bfa6d4da94085",
