@@ -5,26 +5,46 @@ set -euo pipefail
 # ============================================================================
 # ABOUT THE TOKEN
 # ----------------------------------------------------------------------------
-# The 401 Bad credentials error also means the token you pasted either was
-# empty (because of the paste-in-shell issue) or is invalid/expired. If it
-# still fails after running as a script, generate a fresh token:
+# Generate a GitHub Personal Access Token:
+#   - Classic PAT: https://github.com/settings/tokens -> select "repo" scope.
+#   - Fine-grained PAT: https://github.com/settings/personal-access-tokens/new
+#     -> grant repository access + Contents (Read/Write) & Administration
+#        (if creating a repo under a personal account).
 #
-#   1. Go to https://github.com/settings/tokens
-#   2. Generate new token (classic) -> check the "repo" scope -> generate -> copy it.
-#   3. Paste it into the script prompt.
-#
-# That token needs access to BOTH igiteam/pdftoflipbook (read) and the
-# ability to create repos under igiteam. If igiteam is an ORGANIZATION (not
-# your personal account), the POST /user/repos call will NOT work -- you would
-# need to create the repo manually in the org, or switch the endpoint to
-# /orgs/igiteam/repos and ensure your token has org repo-creation rights.
+# If NEW_OWNER is an ORGANIZATION (not your personal account), /user/repos may
+# not create the repo directly—create the repo in the org first or adjust the
+# API endpoint to /orgs/<org>/repos.
 # ============================================================================
 
 # ====== CONFIG ======
 OLD_OWNER="igiteam"
 OLD_REPO="pdftoflipbook"
 DEFAULT_NEW_OWNER="igiteam"
+BLOAT_THRESHOLD_BYTES=$((5 * 1024 * 1024)) # 5 MB threshold for auto-flagging bloat
 # ====================
+
+format_bytes() {
+  local bytes="${1:-0}"
+  if command -v awk >/dev/null 2>&1; then
+    awk -v b="$bytes" 'BEGIN {
+      if (b < 1024) printf "%d B", b;
+      else if (b < 1048576) printf "%.1f KB", b/1024;
+      else if (b < 1073741824) printf "%.1f MB", b/1048576;
+      else printf "%.2f GB", b/1073741824;
+    }'
+  else
+    echo "${bytes} B"
+  fi
+}
+
+dir_size_bytes() {
+  local target="$1"
+  if [[ ! -e "${target}" ]]; then
+    echo 0
+    return
+  fi
+  du -sk "${target}" 2>/dev/null | awk '{print $1 * 1024}'
+}
 
 # Prompt for new repo owner/team (default: igiteam)
 printf "New repo owner/team (default: %s): " "${DEFAULT_NEW_OWNER}"
@@ -60,7 +80,7 @@ esac
 echo "    -> ${VISIBILITY}"
 
 # Prompt for token (hidden input)
-printf "Paste your GitHub Personal Access Token (repo scope): "
+printf "Paste your GitHub Personal Access Token: "
 read -r -s GH_TOKEN
 echo
 
@@ -74,10 +94,14 @@ AUTH_NEW="https://x-access-token:${GH_TOKEN}@github.com/${NEW_OWNER}/${NEW_REPO}
 
 WORKDIR="$(mktemp -d)"
 BARE_DIR="${WORKDIR}/${OLD_REPO}.git"
+WORK_DIR="${WORKDIR}/working_tree"
 
 cleanup() {
   if [[ -d "${BARE_DIR}" ]]; then
     git -C "${BARE_DIR}" remote set-url --push origin "https://github.com/${NEW_OWNER}/${NEW_REPO}.git" >/dev/null 2>&1 || true
+  fi
+  if [[ -d "${WORK_DIR}" ]]; then
+    git -C "${WORK_DIR}" remote set-url --push origin "https://github.com/${NEW_OWNER}/${NEW_REPO}.git" >/dev/null 2>&1 || true
   fi
   rm -rf "${WORKDIR}"
 }
@@ -111,7 +135,7 @@ HTTP_CODE=$(curl -s -o /tmp/gh_create_resp.json -w "%{http_code}" \
 if [[ "${HTTP_CODE}" == "201" ]]; then
   echo "    Created (empty)."
 elif [[ "${HTTP_CODE}" == "422" ]]; then
-  echo "    Repo already exists (or name conflict). Continuing with mirror push."
+  echo "    Repo already exists (or name conflict). Continuing with push."
   echo "    NOTE: visibility will NOT be changed on an existing repo."
 else
   echo "    Unexpected API response (HTTP ${HTTP_CODE}):" >&2
@@ -124,8 +148,101 @@ rm -f /tmp/gh_create_resp.json
 echo "==> Bare-cloning source repo..."
 git clone --bare "${AUTH_OLD}" "${BARE_DIR}"
 
-echo "==> Mirror-pushing to ${NEW_OWNER}/${NEW_REPO}..."
-git -C "${BARE_DIR}" push --mirror "${AUTH_NEW}"
+BEFORE_BYTES=$(dir_size_bytes "${BARE_DIR}")
+echo "    Cloned repo size: $(format_bytes "${BEFORE_BYTES}")"
+
+echo "==> Checking history & files for raw_flipbooks, favicons, and large blobs..."
+HAS_RAW_FLIPBOOKS=0
+HAS_FAVICONS=0
+LARGE_BLOBS_FOUND=0
+
+if git -C "${BARE_DIR}" rev-list --objects --all | grep -qE '(^|[[:space:]])raw_flipbooks(/|$)'; then
+  HAS_RAW_FLIPBOOKS=1
+fi
+
+if git -C "${BARE_DIR}" rev-list --objects --all | grep -qiE '(^|[[:space:]])(flipbookfavs/|.*favicon.*\.(png|ico|jpg|jpeg|webp|gif)$)'; then
+  HAS_FAVICONS=1
+fi
+
+LARGE_BLOB_LIST=$(git -C "${BARE_DIR}" rev-list --objects --all \
+  | git -C "${BARE_DIR}" cat-file --batch-check='%(objecttype) %(objectname) %(objectsize) %(rest)' \
+  | awk -v thresh="$BLOAT_THRESHOLD_BYTES" '$1 == "blob" && $3 >= thresh { printf "    - %s (%d bytes)\n", $4, $3 }')
+
+if [[ -n "${LARGE_BLOB_LIST}" ]]; then
+  LARGE_BLOBS_FOUND=1
+fi
+
+echo "    - raw_flipbooks in history: $([[ "${HAS_RAW_FLIPBOOKS}" -eq 1 ]] && echo "YES" || echo "no")"
+echo "    - favicons / flipbookfavs in history: $([[ "${HAS_FAVICONS}" -eq 1 ]] && echo "YES" || echo "no")"
+if [[ "${LARGE_BLOBS_FOUND}" -eq 1 ]]; then
+  echo "    - Large blobs (>= $(format_bytes "${BLOAT_THRESHOLD_BYTES}")):"
+  echo "${LARGE_BLOB_LIST}"
+else
+  echo "    - Large blobs (>= $(format_bytes "${BLOAT_THRESHOLD_BYTES}")): none"
+fi
+
+SHOULD_DEBLOAT="no"
+if [[ "${HAS_RAW_FLIPBOOKS}" -eq 1 || "${HAS_FAVICONS}" -eq 1 || "${LARGE_BLOBS_FOUND}" -eq 1 || "${BEFORE_BYTES}" -ge "${BLOAT_THRESHOLD_BYTES}" ]]; then
+  printf "Debloat repository history (strip raw_flipbooks/favicons/large blobs & prune .git)? [Y/n] (default: Y): "
+  read -r DEBLOAT_REPLY
+  DEBLOAT_REPLY="${DEBLOAT_REPLY:-Y}"
+  case "${DEBLOAT_REPLY}" in
+    [Yy]|[Yy][Ee][Ss]) SHOULD_DEBLOAT="yes" ;;
+    [Nn]|[Nn][Oo])    SHOULD_DEBLOAT="no"  ;;
+    *)                SHOULD_DEBLOAT="yes" ;;
+  esac
+fi
+
+if [[ "${SHOULD_DEBLOAT}" == "yes" ]]; then
+  echo "==> Debloating repository..."
+  git clone "${BARE_DIR}" "${WORK_DIR}"
+
+  # Remove raw_flipbooks and favicon folders/files from index & working tree
+  git -C "${WORK_DIR}" rm -r --cached --ignore-unmatch raw_flipbooks flipbookfavs 2>/dev/null || true
+  rm -rf "${WORK_DIR}/raw_flipbooks" "${WORK_DIR}/flipbookfavs" 2>/dev/null || true
+  find "${WORK_DIR}" -maxdepth 3 -iname '*favicon*' -type f -exec git -C "${WORK_DIR}" rm --cached --ignore-unmatch {} + 2>/dev/null || true
+  find "${WORK_DIR}" -maxdepth 3 -iname '*favicon*' -type f -delete 2>/dev/null || true
+
+  if git -C "${WORK_DIR}" status --porcelain | grep -q .; then
+    git -C "${WORK_DIR}" add -A
+    git -C "${WORK_DIR}" commit -m "Remove raw_flipbooks and favicon assets during debloat" >/dev/null 2>&1 || true
+  fi
+
+  # Rewrite git history to purge raw_flipbooks, flipbookfavs, favicon files, and oversized blobs
+  FILTER_BRANCH_SQUASH_WARNING=1
+  export FILTER_BRANCH_SQUASH_WARNING
+
+  if command -v git-filter-repo >/dev/null 2>&1; then
+    git -C "${WORK_DIR}" filter-repo --force \
+      --path raw_flipbooks --invert-paths \
+      --path flipbookfavs --invert-paths \
+      --path-glob '*favicon*' --invert-paths \
+      --strip-blobs-bigger-than 5M
+  else
+    git -C "${WORK_DIR}" filter-branch --force --index-filter \
+      'git rm -r --cached --ignore-unmatch raw_flipbooks flipbookfavs >/dev/null 2>&1 || true;
+       git ls-files -z | tr "\0" "\n" | grep -i "favicon" | xargs -r git rm --cached --ignore-unmatch >/dev/null 2>&1 || true' \
+      --prune-empty --tag-name-filter cat -- --all
+  fi
+
+  # Remove backup refs and aggressively repack/prune .git objects
+  git -C "${WORK_DIR}" for-each-ref --format='%(refname)' refs/original/ | while read -r ref; do
+    git -C "${WORK_DIR}" update-ref -d "$ref"
+  done
+  git -C "${WORK_DIR}" reflog expire --expire=now --all
+  git -C "${WORK_DIR}" gc --prune=now --aggressive
+
+  AFTER_BYTES=$(dir_size_bytes "${WORK_DIR}/.git")
+  echo "    Debloated .git size: $(format_bytes "${AFTER_BYTES}") (was $(format_bytes "${BEFORE_BYTES}"))"
+
+  echo "==> Pushing debloated repository to ${NEW_OWNER}/${NEW_REPO}..."
+  git -C "${WORK_DIR}" remote add target "${AUTH_NEW}" 2>/dev/null || git -C "${WORK_DIR}" remote set-url target "${AUTH_NEW}"
+  git -C "${WORK_DIR}" push --force target --all
+  git -C "${WORK_DIR}" push --force target --tags
+else
+  echo "==> Mirror-pushing to ${NEW_OWNER}/${NEW_REPO}..."
+  git -C "${BARE_DIR}" push --mirror "${AUTH_NEW}"
+fi
 
 echo
 echo "Done. New repo: https://github.com/${NEW_OWNER}/${NEW_REPO}"
