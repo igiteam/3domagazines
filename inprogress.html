@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-    <link rel="icon" href="https://raw.githubusercontent.com/igiteam/flipbook/refs/heads/main/pdf_flipbook.png" type="image/png">
-    <link rel="apple-touch-icon" href="https://raw.githubusercontent.com/igiteam/flipbook/refs/heads/main/pdf_flipbook.png" sizes="180x180">
-    <link rel="icon" type="image/png" href="https://raw.githubusercontent.com/igiteam/flipbook/refs/heads/main/pdf_flipbook.png" sizes="192x192">
-    <link rel="icon" type="image/png" href="https://raw.githubusercontent.com/igiteam/flipbook/refs/heads/main/pdf_flipbook.png" sizes="512x512">
+    <link rel="icon" href="./flipbook.png" type="image/png">
+    <link rel="apple-touch-icon" href="./flipbook.png" sizes="180x180">
+    <link rel="icon" type="image/png" href="./flipbook.png" sizes="192x192">
+    <link rel="icon" type="image/png" href="./flipbook.png" sizes="512x512">
     <title>In-Progress Conversions - PDF &amp; CBZ to FlipBook</title>
     <style>
         *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
@@ -361,8 +361,8 @@
         <div class="topbar">
             <div class="topbar-title">⏳ In-Progress Conversions</div>
             <div class="nav-links">
-                <a href="/upload.html" class="nav-link">⬆️ Convert New</a>
-                <a href="/" class="nav-link">← Back to Bookshelf</a>
+                <a href="./upload.html" class="nav-link">⬆️ Convert New</a>
+                <a href="./" class="nav-link">← Back to Bookshelf</a>
             </div>
         </div>
 
@@ -401,18 +401,69 @@
 
         <div class="footer">
             Interactive FlipBook Studio<br>
-            <a href="/">📚 Bookshelf</a> |
-            <a href="/upload.html">⬆️ Convert</a> |
-            <a href="/inprogress.html">⏳ In Progress</a> |
-            <a href="https://raw.githubusercontent.com/igiteam/flipbook/refs/heads/main/magazines.json" target="_blank">📄 Catalog JSON</a>
+            <a href="./">📚 Bookshelf</a> |
+            <a href="./upload.html">⬆️ Convert</a> |
+            <a href="./inprogress.html">⏳ In Progress</a> |
+            <a id="footerCatalogLink" href="./magazines.json" target="_blank" rel="noopener noreferrer">📄 Catalog JSON</a>
         </div>
     </div>
 
     <script>
-        const CATALOG_JSON_URL = 'https://raw.githubusercontent.com/igiteam/flipbook/refs/heads/main/magazines.json';
-        const PROGRESS_DIR_RAW_BASE = 'https://raw.githubusercontent.com/igiteam/flipbook/refs/heads/main/progress';
-        const LEGACY_PROGRESS_JSON_URL = 'https://raw.githubusercontent.com/igiteam/flipbook/refs/heads/main/magazin-progress.json';
         const REFRESH_INTERVAL_MS = 5000;
+
+        function detectRepoFromLocation() {
+            const override = window.FLIPBOOK_REPO || document.documentElement.dataset.repo || '';
+            if (/^[^/\s]+\/[^/\s]+$/.test(override.trim())) {
+                const [owner, repo] = override.trim().split('/');
+                return { owner, repo };
+            }
+
+            const host = window.location.hostname || '';
+            const parts = window.location.pathname.split('/').filter(Boolean);
+            const ghMatch = host.match(/^([^.]+)\.github\.io$/i);
+            if (ghMatch && parts[0]) {
+                return { owner: ghMatch[1], repo: parts[0] };
+            }
+
+            return { owner: 'igiteam', repo: 'flipbook' };
+        }
+
+        function isGitHubPagesHost() {
+            return /(^|\.)github\.io$/i.test(window.location.hostname || '');
+        }
+
+        function getCatalogCandidates() {
+            const { owner, repo } = detectRepoFromLocation();
+            const candidates = [];
+            if (!isGitHubPagesHost()) {
+                candidates.push('./magazines.json');
+            }
+            candidates.push(`https://cdn.jsdelivr.net/gh/${owner}/${repo}@main/magazines.json`);
+            candidates.push(`https://raw.githubusercontent.com/${owner}/${repo}/refs/heads/main/magazines.json`);
+            return [...new Set(candidates)];
+        }
+
+        function getProgressDirCandidates() {
+            const { owner, repo } = detectRepoFromLocation();
+            const candidates = [];
+            if (!isGitHubPagesHost()) {
+                candidates.push('./progress');
+            }
+            candidates.push(`https://cdn.jsdelivr.net/gh/${owner}/${repo}@main/progress`);
+            candidates.push(`https://raw.githubusercontent.com/${owner}/${repo}/refs/heads/main/progress`);
+            return [...new Set(candidates)];
+        }
+
+        function getLegacyProgressCandidates() {
+            const { owner, repo } = detectRepoFromLocation();
+            const candidates = [];
+            if (!isGitHubPagesHost()) {
+                candidates.push('./magazin-progress.json');
+            }
+            candidates.push(`https://cdn.jsdelivr.net/gh/${owner}/${repo}@main/magazin-progress.json`);
+            candidates.push(`https://raw.githubusercontent.com/${owner}/${repo}/refs/heads/main/magazin-progress.json`);
+            return [...new Set(candidates)];
+        }
 
         const filterSwitches = {
             in_progress: true,
@@ -593,27 +644,37 @@
             return null;
         }
 
+        async function fetchFirstAvailableFromUrls(urls) {
+            for (const url of urls) {
+                const data = await tryFetchJson(url);
+                if (data) return data;
+            }
+            return null;
+        }
+
         async function fetchFolderJobProgress(jobId) {
             const encId = encodeURIComponent(jobId);
-            const completed = await tryFetchJson(`${PROGRESS_DIR_RAW_BASE}/completed/${encId}.json`);
+            const bases = getProgressDirCandidates();
+
+            const completed = await fetchFirstAvailableFromUrls(bases.map(b => `${b}/completed/${encId}.json`));
             if (completed) {
                 const entry = completed[jobId] && typeof completed[jobId] === 'object' ? completed[jobId] : completed;
                 return { entry: Object.assign({ status: 'completed', percent: 100 }, entry), sourceFolder: 'completed' };
             }
 
-            const failed = await tryFetchJson(`${PROGRESS_DIR_RAW_BASE}/failed/${encId}.json`);
+            const failed = await fetchFirstAvailableFromUrls(bases.map(b => `${b}/failed/${encId}.json`));
             if (failed) {
                 const entry = failed[jobId] && typeof failed[jobId] === 'object' ? failed[jobId] : failed;
                 return { entry: Object.assign({ status: 'failed' }, entry), sourceFolder: 'failed' };
             }
 
-            const inprogress = await tryFetchJson(`${PROGRESS_DIR_RAW_BASE}/inprogress/${encId}.json`);
+            const inprogress = await fetchFirstAvailableFromUrls(bases.map(b => `${b}/inprogress/${encId}.json`));
             if (inprogress) {
                 const entry = inprogress[jobId] && typeof inprogress[jobId] === 'object' ? inprogress[jobId] : inprogress;
                 return { entry: Object.assign({ status: 'in_progress' }, entry), sourceFolder: 'inprogress' };
             }
 
-            const flat = await tryFetchJson(`${PROGRESS_DIR_RAW_BASE}/${encId}.json`);
+            const flat = await fetchFirstAvailableFromUrls(bases.map(b => `${b}/${encId}.json`));
             if (flat) {
                 const entry = flat[jobId] && typeof flat[jobId] === 'object' ? flat[jobId] : flat;
                 return { entry, sourceFolder: 'progress' };
@@ -623,12 +684,12 @@
         }
 
         async function fetchProgressMap() {
-            const data = await tryFetchJson(LEGACY_PROGRESS_JSON_URL);
+            const data = await fetchFirstAvailableFromUrls(getLegacyProgressCandidates());
             return data && typeof data === 'object' ? data : {};
         }
 
         async function fetchCatalogItems() {
-            const data = await tryFetchJson(CATALOG_JSON_URL);
+            const data = await fetchFirstAvailableFromUrls(getCatalogCandidates());
             if (!data) return [];
             return Array.isArray(data) ? data : (Array.isArray(data.history) ? data.history : []);
         }
@@ -918,6 +979,12 @@
             if (e.key === 'Enter') handleWatchJob();
         });
         document.getElementById('clearCompletedBtn').addEventListener('click', handleClearCompleted);
+
+        const catalogCandidates = getCatalogCandidates();
+        const footerCatalogLink = document.getElementById('footerCatalogLink');
+        if (footerCatalogLink && catalogCandidates.length) {
+            footerCatalogLink.href = catalogCandidates[0];
+        }
 
         startRefreshHook(REFRESH_INTERVAL_MS);
     </script>
