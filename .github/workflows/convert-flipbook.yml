@@ -166,17 +166,17 @@ jobs:
           sync_progress || true
           exit "$EXIT_CODE"
 
-      - name: Commit updated magazines.json, flipbookfavs, and progress
+      - name: Commit updated magazines.json, flipbookfavs, progress, and raw_flipbooks
         if: always()
         run: |
-          git add -A magazines.json flipbookfavs/ progress/ magazin-progress.json 2>/dev/null || true
+          git add -f -A magazines.json flipbookfavs/ progress/ magazin-progress.json raw_flipbooks/ 2>/dev/null || true
           if ! git diff --staged --quiet; then
-            git commit -m "Update magazines.json, flipbookfavs, and progress"
+            git commit -m "Update magazines.json, flipbookfavs, progress, and raw_flipbooks"
             for _ in 1 2 3; do
               git fetch origin main
-              git rebase origin/main || (git checkout --ours -- magazines.json flipbookfavs/ progress/ magazin-progress.json && git add -A magazines.json flipbookfavs/ progress/ magazin-progress.json && git rebase --continue)
+              git rebase origin/main || (git checkout --ours -- magazines.json flipbookfavs/ progress/ magazin-progress.json raw_flipbooks/ && git add -f -A magazines.json flipbookfavs/ progress/ magazin-progress.json raw_flipbooks/ && git rebase --continue)
               git push origin main && break || sleep 2
             done
           else
-            echo "No catalog, favicon, or progress changes to commit."
+            echo "No catalog, favicon, progress, or raw flipbook changes to commit."
           fi
