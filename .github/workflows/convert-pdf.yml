@@ -48,13 +48,14 @@ jobs:
           CUSTOM_TITLE: ${{ inputs.title }}
         run: |
           python3 - <<'PY'
-          import hashlib, json, os, subprocess
+          import hashlib, json, os, urllib.parse
           from datetime import datetime, timezone
           from pathlib import Path
 
           url = os.environ["SOURCE_URL"].strip()
           job_id = hashlib.md5(url.encode("utf-8")).hexdigest().lower()
-          title = os.environ.get("CUSTOM_TITLE", "").strip() or url.split("/")[-1] or "Flipbook Issue"
+          raw_leaf = urllib.parse.unquote(urllib.parse.urlparse(url).path.split("/")[-1] or "")
+          title = os.environ.get("CUSTOM_TITLE", "").strip() or raw_leaf or "Flipbook Issue"
           fmt = os.environ.get("FORMAT", "auto").strip().lower()
 
           root = Path("progress")
@@ -98,9 +99,11 @@ jobs:
           git add progress/ magazin-progress.json
           if ! git diff --staged --quiet; then
             git commit -m "Queue job progress" >/dev/null 2>&1 || true
-            git fetch origin main >/dev/null 2>&1 || true
-            git rebase origin/main >/dev/null 2>&1 || git rebase --abort >/dev/null 2>&1 || true
-            git push origin main >/dev/null 2>&1 || true
+            for _ in 1 2 3; do
+              git fetch origin main >/dev/null 2>&1 || true
+              git rebase origin/main >/dev/null 2>&1 || { git rebase --abort >/dev/null 2>&1 || true; break; }
+              git push origin main >/dev/null 2>&1 && break || sleep 2
+            done
           fi
 
       - name: Set up Python
@@ -130,13 +133,17 @@ jobs:
               return 0
             fi
             git commit -m "Update progress state" >/dev/null 2>&1 || return 0
-            git fetch origin main >/dev/null 2>&1 || true
-            if ! git rebase origin/main >/dev/null 2>&1; then
-              git checkout --ours -- progress/ magazin-progress.json >/dev/null 2>&1 || true
-              git add -A progress/ magazin-progress.json >/dev/null 2>&1 || true
-              git rebase --continue >/dev/null 2>&1 || git rebase --abort >/dev/null 2>&1 || true
-            fi
-            git push origin main >/dev/null 2>&1 || true
+            for _ in 1 2 3; do
+              git fetch origin main >/dev/null 2>&1 || true
+              if ! git rebase origin/main >/dev/null 2>&1; then
+                git checkout --ours -- progress/ magazin-progress.json >/dev/null 2>&1 || true
+                git add -A progress/ magazin-progress.json >/dev/null 2>&1 || true
+                git rebase --continue >/dev/null 2>&1 || { git rebase --abort >/dev/null 2>&1 || true; return 1; }
+              fi
+              git push origin main >/dev/null 2>&1 && return 0
+              sleep 2
+            done
+            return 1
           }
 
           python3 -u convert_flipbook.py \
@@ -145,8 +152,7 @@ jobs:
             --title "$CUSTOM_TITLE" \
             --repo "$GITHUB_REPOSITORY" \
             --catalog "magazines.json" \
-            --progress "magazin-progress.json" \
-            --keep-dir "raw_flipbooks" &
+            --progress "magazin-progress.json" &
           PY_PID=$!
 
           sync_progress || true
@@ -160,15 +166,17 @@ jobs:
           sync_progress || true
           exit "$EXIT_CODE"
 
-      - name: Commit updated magazines.json, flipbookfavs, progress, and raw_flipbooks
+      - name: Commit updated magazines.json, flipbookfavs, and progress
         if: always()
         run: |
-          git add -A magazines.json flipbookfavs/ progress/ magazin-progress.json raw_flipbooks/ 2>/dev/null || true
+          git add -A magazines.json flipbookfavs/ progress/ magazin-progress.json 2>/dev/null || true
           if ! git diff --staged --quiet; then
-            git commit -m "Update magazines.json, flipbookfavs, progress, and raw_flipbooks"
-            git fetch origin main
-            git rebase origin/main || (git checkout --ours -- magazines.json flipbookfavs/ progress/ magazin-progress.json raw_flipbooks/ && git add -A magazines.json flipbookfavs/ progress/ magazin-progress.json raw_flipbooks/ && git rebase --continue)
-            git push origin main
+            git commit -m "Update magazines.json, flipbookfavs, and progress"
+            for _ in 1 2 3; do
+              git fetch origin main
+              git rebase origin/main || (git checkout --ours -- magazines.json flipbookfavs/ progress/ magazin-progress.json && git add -A magazines.json flipbookfavs/ progress/ magazin-progress.json && git rebase --continue)
+              git push origin main && break || sleep 2
+            done
           else
-            echo "No catalog, favicon, progress, or raw flipbook changes to commit."
+            echo "No catalog, favicon, or progress changes to commit."
           fi
