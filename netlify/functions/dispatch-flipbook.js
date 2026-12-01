@@ -2,8 +2,14 @@ const crypto = require('crypto');
 
 const DEFAULT_OWNER = 'igiteam';
 const DEFAULT_REPO = 'flipbook';
-const DEFAULT_WORKFLOW = 'convert-pdf.yml';
+const DEFAULT_WORKFLOW = 'convert-flipbook.yml';
 const DEFAULT_REF = 'main';
+
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type'
+};
 
 function isValidHttpUrl(raw) {
   try {
@@ -23,12 +29,29 @@ function computeCacheKey(sourceUrl) {
   return crypto.createHash('md5').update(String(sourceUrl), 'utf8').digest('hex').toLowerCase();
 }
 
+function resolveRepoConfig() {
+  const envRepoFull = (process.env.GITHUB_REPOSITORY || '').trim();
+  let envOwner = '';
+  let envRepo = '';
+  if (/^[^/\s]+\/[^/\s]+$/.test(envRepoFull)) {
+    [envOwner, envRepo] = envRepoFull.split('/');
+  }
+
+  return {
+    owner: (process.env.GH_OWNER || envOwner || DEFAULT_OWNER).trim(),
+    repo: (process.env.GH_REPO || envRepo || DEFAULT_REPO).trim(),
+    workflowFile: (process.env.GH_WORKFLOW_FILE || DEFAULT_WORKFLOW).trim(),
+    ref: (process.env.GH_REF || DEFAULT_REF).trim()
+  };
+}
+
 function jsonResponse(statusCode, payload) {
   return {
     statusCode,
     headers: {
       'Content-Type': 'application/json',
-      'Cache-Control': 'no-store'
+      'Cache-Control': 'no-store',
+      ...CORS_HEADERS
     },
     body: JSON.stringify(payload)
   };
@@ -38,11 +61,7 @@ exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') {
     return {
       statusCode: 204,
-      headers: {
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Methods': 'POST, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type'
-      },
+      headers: CORS_HEADERS,
       body: ''
     };
   }
@@ -75,10 +94,7 @@ exports.handler = async (event) => {
     });
   }
 
-  const owner = (process.env.GH_OWNER || DEFAULT_OWNER).trim();
-  const repo = (process.env.GH_REPO || DEFAULT_REPO).trim();
-  const workflowFile = (process.env.GH_WORKFLOW_FILE || DEFAULT_WORKFLOW).trim();
-  const ref = (process.env.GH_REF || DEFAULT_REF).trim();
+  const { owner, repo, workflowFile, ref } = resolveRepoConfig();
   const id = computeCacheKey(sourceUrl);
 
   const dispatchUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/actions/workflows/${encodeURIComponent(workflowFile)}/dispatches`;
@@ -92,7 +108,7 @@ exports.handler = async (event) => {
         Accept: 'application/vnd.github+json',
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
-        'User-Agent': 'pdftoflipbook-netlify-dispatcher'
+        'User-Agent': 'flipbook-netlify-dispatcher'
       },
       body: JSON.stringify({
         ref,
@@ -132,7 +148,8 @@ exports.handler = async (event) => {
       // Keep raw text when response is not JSON
     }
 
-    return jsonResponse(ghRes.status, {
+    const status = ghRes.status >= 400 && ghRes.status < 600 ? ghRes.status : 502;
+    return jsonResponse(status, {
       error: `GitHub API error (${ghRes.status}): ${errDetail}`
     });
   } catch (err) {
