@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-    <link rel="icon" href="https://raw.githubusercontent.com/igiteam/flipbook/refs/heads/main/pdf_flipbook.png" type="image/png">
-    <link rel="apple-touch-icon" href="https://raw.githubusercontent.com/igiteam/flipbook/refs/heads/main/pdf_flipbook.png" sizes="180x180">
-    <link rel="icon" type="image/png" href="https://raw.githubusercontent.com/igiteam/flipbook/refs/heads/main/pdf_flipbook.png" sizes="192x192">
-    <link rel="icon" type="image/png" href="https://raw.githubusercontent.com/igiteam/flipbook/refs/heads/main/pdf_flipbook.png" sizes="512x512">
+    <link rel="icon" href="./flipbook.png" type="image/png">
+    <link rel="apple-touch-icon" href="./flipbook.png" sizes="180x180">
+    <link rel="icon" type="image/png" href="./flipbook.png" sizes="192x192">
+    <link rel="icon" type="image/png" href="./flipbook.png" sizes="512x512">
     <title>PDF &amp; CBZ to FlipBook - Convert PDF or CBZ to Interactive Flipbook</title>
     <style>
         *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
@@ -547,8 +547,8 @@
         <div class="topbar">
             <div class="topbar-title">📖 PDF &amp; CBZ to FlipBook</div>
             <div class="nav-links">
-                <a href="/inprogress.html" class="back-link">⏳ In Progress</a>
-                <a href="/" class="back-link">← Back to Bookshelf</a>
+                <a href="./inprogress.html" class="back-link">⏳ In Progress</a>
+                <a href="./" class="back-link">← Back to Bookshelf</a>
             </div>
         </div>
 
@@ -592,7 +592,7 @@
 
             <div class="btn-group">
                 <button class="btn btn-primary" id="convertBtn" disabled>🔄 Convert to FlipBook</button>
-                <a href="/inprogress.html" class="btn btn-secondary">⏳ View In-Progress Queue</a>
+                <a href="./inprogress.html" class="btn btn-secondary">⏳ View In-Progress Queue</a>
                 <button class="btn btn-secondary" id="clearLogsBtn">🗑️ Clear Logs</button>
             </div>
 
@@ -607,7 +607,7 @@
             <div class="active-jobs-box" id="activeJobsBox">
                 <div class="active-jobs-header">
                     <span class="active-jobs-title">⏳ Session Conversions</span>
-                    <a href="/inprogress.html" class="back-link" style="padding: 5px 10px; font-size: 12px;">Open Full Progress View →</a>
+                    <a href="./inprogress.html" class="back-link" style="padding: 5px 10px; font-size: 12px;">Open Full Progress View →</a>
                 </div>
                 <div id="activeJobsList">
                     <div class="active-job-sub">No jobs started in this session yet.</div>
@@ -734,18 +734,69 @@
 
         <div class="footer">
             Interactive FlipBook Studio<br>
-            <a href="/">📚 Bookshelf</a> |
-            <a href="/upload.html">⬆️ Convert</a> |
-            <a href="/inprogress.html">⏳ In Progress</a> |
-            <a href="https://raw.githubusercontent.com/igiteam/flipbook/refs/heads/main/magazines.json" target="_blank">📄 Catalog JSON</a>
+            <a href="./">📚 Bookshelf</a> |
+            <a href="./upload.html">⬆️ Convert</a> |
+            <a href="./inprogress.html">⏳ In Progress</a> |
+            <a id="footerCatalogLink" href="./magazines.json" target="_blank" rel="noopener noreferrer">📄 Catalog JSON</a>
         </div>
     </div>
 
     <script>
-        const CATALOG_JSON_URL = 'https://raw.githubusercontent.com/igiteam/flipbook/refs/heads/main/magazines.json';
-        const PROGRESS_DIR_RAW_BASE = 'https://raw.githubusercontent.com/igiteam/flipbook/refs/heads/main/progress';
-        const LEGACY_PROGRESS_JSON_URL = 'https://raw.githubusercontent.com/igiteam/flipbook/refs/heads/main/magazin-progress.json';
-        const PLACEHOLDER_IMG = 'https://raw.githubusercontent.com/igiteam/flipbook/refs/heads/main/123x180.png';
+        function detectRepoFromLocation() {
+            const override = window.FLIPBOOK_REPO || document.documentElement.dataset.repo || '';
+            if (/^[^/\s]+\/[^/\s]+$/.test(override.trim())) {
+                const [owner, repo] = override.trim().split('/');
+                return { owner, repo };
+            }
+
+            const host = window.location.hostname || '';
+            const parts = window.location.pathname.split('/').filter(Boolean);
+            const ghMatch = host.match(/^([^.]+)\.github\.io$/i);
+            if (ghMatch && parts[0]) {
+                return { owner: ghMatch[1], repo: parts[0] };
+            }
+
+            return { owner: 'igiteam', repo: 'flipbook' };
+        }
+
+        function isGitHubPagesHost() {
+            return /(^|\.)github\.io$/i.test(window.location.hostname || '');
+        }
+
+        function getCatalogCandidates() {
+            const { owner, repo } = detectRepoFromLocation();
+            const candidates = [];
+            if (!isGitHubPagesHost()) {
+                candidates.push('./magazines.json');
+            }
+            candidates.push(`https://cdn.jsdelivr.net/gh/${owner}/${repo}@main/magazines.json`);
+            candidates.push(`https://raw.githubusercontent.com/${owner}/${repo}/refs/heads/main/magazines.json`);
+            return [...new Set(candidates)];
+        }
+
+        function getProgressDirCandidates() {
+            const { owner, repo } = detectRepoFromLocation();
+            const candidates = [];
+            if (!isGitHubPagesHost()) {
+                candidates.push('./progress');
+            }
+            candidates.push(`https://cdn.jsdelivr.net/gh/${owner}/${repo}@main/progress`);
+            candidates.push(`https://raw.githubusercontent.com/${owner}/${repo}/refs/heads/main/progress`);
+            return [...new Set(candidates)];
+        }
+
+        function getLegacyProgressCandidates() {
+            const { owner, repo } = detectRepoFromLocation();
+            const candidates = [];
+            if (!isGitHubPagesHost()) {
+                candidates.push('./magazin-progress.json');
+            }
+            candidates.push(`https://cdn.jsdelivr.net/gh/${owner}/${repo}@main/magazin-progress.json`);
+            candidates.push(`https://raw.githubusercontent.com/${owner}/${repo}/refs/heads/main/magazin-progress.json`);
+            return [...new Set(candidates)];
+        }
+
+        const PLACEHOLDER_IMG = './123x180.png';
 
         let currentFile = null;
         let isProcessing = false;
@@ -777,6 +828,18 @@
                 throw new Error(`HTTP ${response.status}`);
             }
             return response.json();
+        }
+
+        async function fetchFirstAvailableJson(urls) {
+            let lastError = null;
+            for (const url of urls) {
+                try {
+                    return await fetchUncachedJson(url);
+                } catch (err) {
+                    lastError = err;
+                }
+            }
+            throw lastError || new Error('Failed to fetch JSON');
         }
 
         function getTrackedJobs() {
@@ -836,16 +899,19 @@
 
         function getCandidateProgressUrls(jobId, explicitProgressUrl) {
             const id = encodeURIComponent(String(jobId).trim().toLowerCase());
-            const urls = [
-                `${PROGRESS_DIR_RAW_BASE}/completed/${id}.json`,
-                `${PROGRESS_DIR_RAW_BASE}/inprogress/${id}.json`,
-                `${PROGRESS_DIR_RAW_BASE}/failed/${id}.json`,
-                `${PROGRESS_DIR_RAW_BASE}/${id}.json`
-            ];
-            if (explicitProgressUrl && !urls.includes(explicitProgressUrl)) {
-                urls.unshift(explicitProgressUrl);
+            const urls = [];
+            if (explicitProgressUrl) {
+                urls.push(explicitProgressUrl);
             }
-            return urls;
+            for (const base of getProgressDirCandidates()) {
+                urls.push(
+                    `${base}/completed/${id}.json`,
+                    `${base}/inprogress/${id}.json`,
+                    `${base}/failed/${id}.json`,
+                    `${base}/${id}.json`
+                );
+            }
+            return [...new Set(urls)];
         }
 
         function detectFormatFromNameOrUrl(value) {
@@ -943,9 +1009,9 @@
             const fmtLabel = formatUsed && formatUsed !== 'auto' ? ` (${formatUsed.toUpperCase()})` : '';
             document.getElementById('resultHeading').textContent = '🚀 Conversion Started';
             resultLinks.innerHTML = `
-                <a href="/inprogress.html" class="result-link">⏳ Track In Progress</a>
+                <a href="./inprogress.html" class="result-link">⏳ Track In Progress</a>
                 <a href="${escapeHtml(sourceUrl)}" class="result-link" target="_blank" rel="noopener noreferrer">📄 Source${escapeHtml(fmtLabel)}</a>
-                <a href="/" class="result-link">📚 View Bookshelf</a>
+                <a href="./" class="result-link">📚 View Bookshelf</a>
             `;
             document.getElementById('resultArea').classList.add('show');
         }
@@ -959,7 +1025,7 @@
             if (entry && entry.zip_url) {
                 links.push(`<a href="${escapeHtml(entry.zip_url)}" class="result-link" target="_blank" rel="noopener noreferrer">📦 Download ZIP</a>`);
             }
-            links.push(`<a href="/" class="result-link">📚 View Bookshelf</a>`);
+            links.push(`<a href="./" class="result-link">📚 View Bookshelf</a>`);
             if (sourceUrl) {
                 links.push(`<a href="${escapeHtml(sourceUrl)}" class="result-link" target="_blank" rel="noopener noreferrer">📄 Source</a>`);
             }
@@ -971,8 +1037,10 @@
         async function loadHistory() {
             const tbody = document.getElementById('historyBody');
             try {
-                const data = await fetchUncachedJson(CATALOG_JSON_URL);
-                const items = Array.isArray(data) ? data : (Array.isArray(data.history) ? data.history : []);
+                const data = await fetchFirstAvailableJson(getCatalogCandidates());
+                const items = Array.isArray(data)
+                    ? data
+                    : (Array.isArray(data.history) ? data.history : (Array.isArray(data.magazines) ? data.magazines : []));
 
                 if (items.length === 0) {
                     tbody.innerHTML = '<tr class="empty-row"><td colspan="5">No flipbooks yet. Start your first PDF or CBZ conversion above!</td></tr>';
@@ -1037,7 +1105,7 @@
             }
 
             try {
-                const legacyMap = await fetchUncachedJson(LEGACY_PROGRESS_JSON_URL);
+                const legacyMap = await fetchFirstAvailableJson(getLegacyProgressCandidates());
                 if (legacyMap && typeof legacyMap === 'object') {
                     if (legacyMap[normalizedId]) return legacyMap[normalizedId];
                     if (legacyMap[jobId]) return legacyMap[jobId];
@@ -1192,7 +1260,8 @@
                 document.getElementById('progressText').textContent = 'Queued in background — waiting for first progress update...';
                 showDispatchResult(result, sourceUrl, effectiveFormat);
                 if (jobId) {
-                    const jobProgressUrl = result.progress_url || `${PROGRESS_DIR_RAW_BASE}/inprogress/${jobId}.json`;
+                    const progressBases = getProgressDirCandidates();
+                    const jobProgressUrl = result.progress_url || `${progressBases[0]}/inprogress/${jobId}.json`;
                     startTrackingJob(jobId, sourceUrl, jobProgressUrl, displayTitle);
                 } else {
                     isProcessing = false;
@@ -1701,7 +1770,10 @@
             iaUpdateSelectionUi();
         });
 
+        const catalogCandidates = getCatalogCandidates();
+        const primaryCatalogUrl = catalogCandidates[0] || './magazines.json';
         const origin = window.location.origin;
+
         document.getElementById('dispatchExample').textContent =
 `curl -X POST ${origin}/api/dispatch \\
   -H "Content-Type: application/json" \\
@@ -1716,7 +1788,12 @@
             title: 'Issue 01'
         }, null, 2);
 
-        document.getElementById('catalogExample').textContent = CATALOG_JSON_URL;
+        document.getElementById('catalogExample').textContent = primaryCatalogUrl;
+
+        const footerCatalogLink = document.getElementById('footerCatalogLink');
+        if (footerCatalogLink) {
+            footerCatalogLink.href = primaryCatalogUrl;
+        }
 
         document.getElementById('dropZone').addEventListener('dragover', handleDragOver);
         document.getElementById('dropZone').addEventListener('dragleave', handleDragLeave);
