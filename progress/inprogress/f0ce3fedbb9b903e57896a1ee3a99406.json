@@ -4,11 +4,12 @@
   "display_title": "computer shopper march 1987",
   "source_url": "https://archive.org/download/computer-shopper-march-1987/computer-shopper-march-1987.pdf",
   "format": "pdf",
-  "stage": "rendering",
+  "stage": "packaging",
   "status": "in_progress",
-  "message": "Rendering page 439 of 440",
-  "percent": 71,
-  "current_page": 439,
+  "message": "Packaging flipbook ZIP archive...",
+  "percent": 82,
+  "current_page": 440,
   "total_pages": 440,
-  "updated_at": "2026-12-01T21:42:20.305627+00:00"
+  "updated_at": "2026-12-01T21:42:24.365057+00:00",
+  "raw_dir": "raw_flipbooks/computer_shopper_march_1987"
 }
