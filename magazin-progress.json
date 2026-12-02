@@ -1,17 +1,17 @@
 {
   "61a765c99fda4cd15bb5e397d8b3be40": {
     "id": "61a765c99fda4cd15bb5e397d8b3be40",
-    "title": "computer shopper may 2008",
+    "title": "computer_shopper_may_2008",
     "display_title": "computer shopper may 2008",
     "source_url": "https://archive.org/download/computer-shopper-may-2008/computer-shopper-may-2008.pdf",
     "format": "pdf",
-    "stage": "queued",
+    "stage": "downloading",
     "status": "in_progress",
-    "message": "Queued \u2014 preparing runner environment...",
-    "percent": 2,
+    "message": "Downloading source archive...",
+    "percent": 5,
     "current_page": 0,
     "total_pages": 0,
-    "updated_at": "2026-12-02T10:08:46.359555+00:00"
+    "updated_at": "2026-12-02T10:09:07.362231+00:00"
   },
   "a4f388c7dea6773ae49bfa6d4da94085": {
     "id": "a4f388c7dea6773ae49bfa6d4da94085",
