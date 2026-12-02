@@ -65,6 +65,43 @@ Free to use and modify
 | **Folder-to-FlipBook** | `flipbook_client.py` | Local folder of PDFs | Flipbooks + `uploaded/` + `upload_logs.txt` |
 | **Local-to-Archive.org** | Archive.org Uploader | Local PDF/CBZ files + IA S3 keys | Archive.org item + `upload_progress.json` |
 
+Estimated Conversion Speed & Cost per Run
+
+Using your **21m 14s** baseline (~3 min download/ZIP/Git/upload + ~18m 14s CPU page rendering):
+
+| Machine | Est. Run Time (1-Thread Code) | Est. Run Time (Parallelized) | Billed Mins (Parallel) | Cost per Run |
+| :--- | :--- | :--- | ---: | ---: |
+| **Linux 2-core x64** (Standard) | **21m 14s** | **~13–15m** *(using both cores)* | 14–15m | **$0.00** *(free public)* / $0.09 private |
+| **Linux 4-core ARM64** | ~19–21m | **~8–9m** | 9m | **$0.07** |
+| **Linux 4-core x64** | ~19–21m | **~8–9m** | 9m | **$0.11** |
+| **Linux 8-core ARM64** | ~19–21m | **~5m 30s – 6m** | 6m | **$0.08** |
+| **Linux 8-core x64** | ~19–21m | **~5m 30s – 6m** | 6m | **$0.13** |
+| **Linux 16-core x64** | ~19–21m | **~4m – 4m 30s** | 5m | **$0.21** |
+| **Linux 32-core x64** | ~19–21m | **~3m 30s – 4m** | 4m | **$0.33** |
+| **Linux 64-core x64** | ~19–21m | **~3m – 3m 30s** | 4m | **$0.65** |
+| **Linux 96-core x64** | ~19–21m | **~3m** *(hits network/Git floor)* | 3m | **$0.76** |
+
+---
+
+## 4. Raw Cost by Fixed Runtime & Machine
+
+*(Rounded up to whole minutes: **5m** = 5 min, **10m** = 10 min, **21m 14s** = 22 billed min, **45m** = 45 min, **60m** = 60 min)*
+
+| Machine | 5m Run | 10m Run | 21m 14s Run (22m) | 45m Run | 60m Run |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| **Linux 2-core x64** (Standard) | $0.03 *(free public)* | $0.06 *(free public)* | $0.13 *(free public)* | $0.27 *(free public)* | $0.36 *(free public)* |
+| **Linux 4-core ARM64** | $0.04 | $0.08 | $0.18 | $0.36 | $0.48 |
+| **Linux 4-core x64** | $0.06 | $0.12 | $0.26 | $0.54 | $0.72 |
+| **Linux 8-core ARM64** | $0.07 | $0.14 | $0.31 | $0.63 | $0.84 |
+| **Linux 8-core x64** | $0.11 | $0.22 | $0.48 | $0.99 | $1.32 |
+| **Linux 16-core x64** | $0.21 | $0.42 | $0.92 | $1.89 | $2.52 |
+| **Linux 32-core x64** | $0.41 | $0.82 | $1.80 | $3.69 | $4.92 |
+| **Linux 64-core x64** | $0.81 | $1.62 | $3.56 | $7.29 | $9.72 |
+| **Linux 96-core x64** | $1.26 | $2.52 | $5.54 | $11.34 | $15.12 |
+| **Windows 2-core x64** | $0.05 *(free public)* | $0.10 *(free public)* | $0.22 *(free public)* | $0.45 *(free public)* | $0.60 *(free public)* |
+| **macOS 3/4-core** | $0.31 *(free public)* | $0.62 *(free public)* | $1.36 *(free public)* | $2.79 *(free public)* | $3.72 *(free public)* |
+
+
 # FlipBook Archive & Converter
 
 A portable flipbook bookshelf (`index.html`), converter & Archive.org importer (`upload.html`), and live progress tracker (`inprogress.html`) powered by `magazines.json`, `progress/`, and GitHub Actions.
