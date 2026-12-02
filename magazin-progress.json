@@ -4,13 +4,13 @@
     "title": "Computer_Shopper_Jul_89_Vol_9_No_7_Atari_Articles_text",
     "display_title": "Computer Shopper Jul 89 Vol 9 No 7 Atari Articles text",
     "source_url": "https://dn760102.eu.archive.org/0/items/computer-shopper-jul-89-vol-9-no-7-atari-articles/Computer_Shopper_Jul_89_Vol_9_No_7_Atari_Articles_text.pdf",
-    "format": "auto",
-    "stage": "downloading",
+    "format": "pdf",
+    "stage": "rendering",
     "status": "in_progress",
-    "message": "Downloading source archive...",
-    "percent": 5,
-    "current_page": 0,
-    "total_pages": 0,
-    "updated_at": "2026-12-02T11:44:22.832015+00:00"
+    "message": "Rendering page 1 of 14",
+    "percent": 16,
+    "current_page": 1,
+    "total_pages": 14,
+    "updated_at": "2026-12-02T11:44:29.135353+00:00"
   }
 }
