@@ -5,13 +5,14 @@
     "display_title": "ComputerShopper December2001",
     "source_url": "https://archive.org/download/ComputerShopper_2001-12/ComputerShopper_December2001.pdf",
     "format": "pdf",
-    "stage": "rendering",
+    "stage": "packaging",
     "status": "in_progress",
-    "message": "Rendering page 242 of 246",
-    "percent": 71,
-    "current_page": 242,
+    "message": "Packaging flipbook ZIP archive...",
+    "percent": 82,
+    "current_page": 246,
     "total_pages": 246,
-    "updated_at": "2026-12-02T09:59:01.579657+00:00"
+    "updated_at": "2026-12-02T09:59:18.993589+00:00",
+    "raw_dir": "raw_flipbooks/ComputerShopper_December2001"
   },
   "a4f388c7dea6773ae49bfa6d4da94085": {
     "id": "a4f388c7dea6773ae49bfa6d4da94085",
