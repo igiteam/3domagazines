@@ -498,7 +498,7 @@ def generate_flipbook_html(
     domain: str,
     html_url: str = "",
 ) -> str:
-    """Flipbook HTML template matching the ribbon slider, wheel scroll, and iOS swipe-back guard."""
+    """Flipbook HTML template matching the working ribbon slider, wheel scroll, and iOS swipe-back guard."""
     safe_title = title.replace("'", "\\'").replace('"', '\\"')
     icon_url = thumbnail_url or DEFAULT_ICON_SVG
     page_count_num = max(1, int(page_count or 1))
