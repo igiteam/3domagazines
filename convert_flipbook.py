@@ -6,6 +6,7 @@ into flipbookfavs/, upload the ZIP to a GitHub Release, and update the catalog J
 """
 
 import argparse
+from concurrent.futures import ProcessPoolExecutor, as_completed
 import hashlib
 import json
 import os
@@ -236,6 +237,27 @@ def download_file(url: str, dest_path: Path, timeout: int = 180) -> bytes:
     return first_chunk
 
 
+def _render_single_pdf_page(task: tuple[str, str, str, int]) -> int:
+    pdf_str, out_dir_str, pdf_name, page_num = task
+    prefix = str(Path(out_dir_str) / f"{pdf_name}_page_{page_num}")
+    subprocess.run(
+        [
+            "pdftoppm",
+            "-png",
+            "-cropbox",
+            "-f",
+            str(page_num),
+            "-l",
+            str(page_num),
+            "-singlefile",
+            pdf_str,
+            prefix,
+        ],
+        check=True,
+    )
+    return page_num
+
+
 def render_pdf_to_pages(pdf_path: Path, out_dir: Path, pdf_name: str, on_page=None) -> int:
     if not shutil.which("pdfinfo") or not shutil.which("pdftoppm"):
         raise RuntimeError("Missing pdfinfo or pdftoppm (install poppler-utils in workflow).")
@@ -249,27 +271,28 @@ def render_pdf_to_pages(pdf_path: Path, out_dir: Path, pdf_name: str, on_page=No
     if page_count <= 0:
         raise RuntimeError("PDF reported 0 pages.")
 
-    for page_num in range(1, page_count + 1):
-        prefix = str(out_dir / f"{pdf_name}_page_{page_num}")
-        subprocess.run(
-            [
-                "pdftoppm",
-                "-png",
-                "-cropbox",
-                "-f",
-                str(page_num),
-                "-l",
-                str(page_num),
-                "-singlefile",
-                str(pdf_path),
-                prefix,
-            ],
-            check=True,
-        )
-        if on_page:
-            on_page(page_num, page_count)
+    workers = max(1, min(os.cpu_count() or 2, page_count))
+    print(f"Rendering {page_count} PDF page(s) using {workers} worker(s)...", flush=True)
+
+    tasks = [(str(pdf_path), str(out_dir), pdf_name, p) for p in range(1, page_count + 1)]
+    completed = 0
+    with ProcessPoolExecutor(max_workers=workers) as pool:
+        futures = [pool.submit(_render_single_pdf_page, t) for t in tasks]
+        for fut in as_completed(futures):
+            fut.result()
+            completed += 1
+            if on_page:
+                on_page(completed, page_count)
 
     return page_count
+
+
+def _extract_single_cbz_image(task: tuple[str, str, bool]) -> None:
+    src_str, dest_str, use_convert = task
+    if use_convert:
+        subprocess.run(["convert", src_str, dest_str], check=True)
+    else:
+        shutil.copyfile(src_str, dest_str)
 
 
 def extract_cbz_to_pages(cbz_path: Path, out_dir: Path, pdf_name: str, on_page=None) -> int:
@@ -301,16 +324,24 @@ def extract_cbz_to_pages(cbz_path: Path, out_dir: Path, pdf_name: str, on_page=N
             raise RuntimeError("No image pages found inside CBZ archive.")
 
         total = len(image_files)
+        has_convert = bool(shutil.which("convert"))
+        workers = max(1, min(os.cpu_count() or 2, total))
+        print(f"Extracting {total} CBZ page(s) using {workers} worker(s)...", flush=True)
+
+        tasks = []
         for idx, src_img in enumerate(image_files, start=1):
             dest_png = out_dir / f"{pdf_name}_page_{idx}.png"
-            if src_img.suffix.lower() == ".png":
-                shutil.copyfile(src_img, dest_png)
-            elif shutil.which("convert"):
-                subprocess.run(["convert", str(src_img), str(dest_png)], check=True)
-            else:
-                shutil.copyfile(src_img, dest_png)
-            if on_page:
-                on_page(idx, total)
+            needs_convert = src_img.suffix.lower() != ".png" and has_convert
+            tasks.append((str(src_img), str(dest_png), needs_convert))
+
+        completed = 0
+        with ProcessPoolExecutor(max_workers=workers) as pool:
+            futures = [pool.submit(_extract_single_cbz_image, t) for t in tasks]
+            for fut in as_completed(futures):
+                fut.result()
+                completed += 1
+                if on_page:
+                    on_page(completed, total)
 
         return total
 
@@ -467,10 +498,10 @@ def generate_flipbook_html(
     domain: str,
     html_url: str = "",
 ) -> str:
-    """Flipbook HTML template with Promise-based script fallback loader and working ribbon + scroll."""
+    """Flipbook HTML template with Promise-based script fallback loader across file:// and http(s)://."""
     safe_title = title.replace("'", "\\'").replace('"', '\\"')
     icon_url = thumbnail_url or DEFAULT_ICON_SVG
-    page_count_num = max(1, int(page_count or 1))
+    page_count_num = page_count or 0
     og_img = og_image_url or icon_url
     if html_url:
         og_url = html_url
@@ -611,6 +642,7 @@ def generate_flipbook_html(
         "            #pageScrollOverlay {\n"
         "                top: 0 !important;\n"
         "                bottom: 0 !important;\n"
+        "                transform: translateX(-50%) !important;\n"
         "            }\n"
         "        }\n"
         "    </style>\n"
@@ -934,21 +966,12 @@ def generate_flipbook_html(
         "\n"
         "    <script>\n"
         "        (function () {\n"
-        "            window.pageScrollDragging = false;\n"
+        "            var pageScrollDragging = false;\n"
         "            var pageTrackStartY = 0;\n"
         "            var pageTrackStartScroll = 0;\n"
         "            var currentTotalPages = " + str(page_count_num) + ";\n"
         "            var hideTimeout = null;\n"
         "            var activeTimeout = null;\n"
-        "            var lastTurnedPage = 0;\n"
-        "            var turnDebounceTimer = null;\n"
-        "\n"
-        "            function getContainerHeight() {\n"
-        "                var container = document.getElementById('pageSliderContainer');\n"
-        "                if (container && container.offsetHeight > 20) return container.offsetHeight;\n"
-        "                var vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;\n"
-        "                return Math.max(120, (vh || 600) * 0.85);\n"
-        "            }\n"
         "\n"
         "            function getSavedPage() {\n"
         "                var storageKey = 'flipbook_last_page_' + title;\n"
@@ -962,27 +985,6 @@ def generate_flipbook_html(
         "            function savePage(pageNum) {\n"
         "                var storageKey = 'flipbook_last_page_' + title;\n"
         "                localStorage.setItem(storageKey, pageNum);\n"
-        "            }\n"
-        "\n"
-        "            function goToFlipbookPage(pageNum) {\n"
-        "                var clampedPage = Math.max(1, Math.min(currentTotalPages, parseInt(pageNum, 10) || 1));\n"
-        "                if (clampedPage === lastTurnedPage) return;\n"
-        "                lastTurnedPage = clampedPage;\n"
-        "                var $ = window.jQuery;\n"
-        "                var $magazine = ($ && $('#magazine').length) ? $('#magazine') : null;\n"
-        "                if ($magazine && $magazine.turn && typeof $magazine.turn('page') !== 'undefined') {\n"
-        "                    try {\n"
-        "                        if (typeof loadPageImage === 'function') loadPageImage(clampedPage, true);\n"
-        "                        $magazine.turn('page', clampedPage);\n"
-        "                    } catch (err) { }\n"
-        "                }\n"
-        "            }\n"
-        "\n"
-        "            function scheduleTurnPage(pageNum, delayMs) {\n"
-        "                if (turnDebounceTimer) clearTimeout(turnDebounceTimer);\n"
-        "                turnDebounceTimer = setTimeout(function () {\n"
-        "                    goToFlipbookPage(pageNum);\n"
-        "                }, delayMs || 90);\n"
         "            }\n"
         "\n"
         "            function createScrollOverlay() {\n"
@@ -1002,8 +1004,8 @@ def generate_flipbook_html(
         "                    'flex-direction: column;' +\n"
         "                    'align-items: center;' +\n"
         "                    'justify-content: center;' +\n"
-        "                    'pointer-events: auto;' +\n"
-        "                    'opacity: 1;' +\n"
+        "                    'pointer-events: none;' +\n"
+        "                    'opacity: 0;' +\n"
         "                    'transition: opacity 0.3s ease;' +\n"
         "                \">' +\n"
         "                    '<div class=\"vertical-ribbon-base\" style=\"' +\n"
@@ -1011,8 +1013,8 @@ def generate_flipbook_html(
         "                        'overflow: hidden;' +\n"
         "                        'left: 50%;' +\n"
         "                        'transform: translateX(-50%);' +\n"
-        "                        'top: auto;' +\n"
-        "                        'bottom: auto;' +\n"
+        "                        'top: 0;' +\n"
+        "                        'bottom: 0;' +\n"
         "                        'font-size: 14px;' +\n"
         "                        'font-weight: bold;' +\n"
         "                        'color: #fff;' +\n"
@@ -1029,7 +1031,6 @@ def generate_flipbook_html(
         "                        'justify-content: center;' +\n"
         "                        'white-space: nowrap;' +\n"
         "                        'box-shadow: 2px 2px 8px rgba(0,0,0,0.3);' +\n"
-        "                        'pointer-events: none;' +\n"
         "                        'z-index: 9998;' +\n"
         "                    \">' +\n"
         "                        '<span style=\"writing-mode: vertical-rl; text-orientation: mixed;\"></span>' +\n"
@@ -1052,7 +1053,7 @@ def generate_flipbook_html(
         "                        'white-space: nowrap;' +\n"
         "                        'z-index: 10;' +\n"
         "                        'box-shadow: 2px 2px 8px rgba(0,0,0,0.3);' +\n"
-        "                        'opacity: 1;' +\n"
+        "                        'opacity: 0;' +\n"
         "                        'transition: opacity 0.2s ease;' +\n"
         "                        'letter-spacing: 0.5px;' +\n"
         "                    \">' +\n"
@@ -1060,7 +1061,7 @@ def generate_flipbook_html(
         "                    '</div>' +\n"
         "                    '<div id=\"pageSliderContainer\" style=\"' +\n"
         "                        'position: relative;' +\n"
-        "                        'width: 36px;' +\n"
+        "                        'width: 32px;' +\n"
         "                        'height: 85vh;' +\n"
         "                        'max-height: 85%;' +\n"
         "                        'background: transparent;' +\n"
@@ -1074,7 +1075,8 @@ def generate_flipbook_html(
         "                            'top: 0;' +\n"
         "                            'left: 0;' +\n"
         "                            'width: 100%;' +\n"
-        "                            'height: 100%;' +\n"
+        "                            'height: 88vh;' +\n"
+        "                            'max-height: 88%;' +\n"
         "                            'overflow: hidden;' +\n"
         "                            'pointer-events: none;' +\n"
         "                        \">' +\n"
@@ -1144,7 +1146,7 @@ def generate_flipbook_html(
         "                    o.style.opacity = '1';\n"
         "                    if (hideTimeout) clearTimeout(hideTimeout);\n"
         "                    hideTimeout = setTimeout(function () {\n"
-        "                        if (o && !window.pageScrollDragging) o.style.opacity = '0.35';\n"
+        "                        if (o && !pageScrollDragging) o.style.opacity = '0';\n"
         "                    }, duration);\n"
         "                }\n"
         "            }\n"
@@ -1156,7 +1158,7 @@ def generate_flipbook_html(
         "                    d.style.opacity = '1';\n"
         "                    if (activeTimeout) clearTimeout(activeTimeout);\n"
         "                    activeTimeout = setTimeout(function () {\n"
-        "                        if (d && !window.pageScrollDragging) d.style.opacity = '0';\n"
+        "                        if (d && !pageScrollDragging) d.style.opacity = '0';\n"
         "                    }, duration);\n"
         "                }\n"
         "            }\n"
@@ -1175,10 +1177,10 @@ def generate_flipbook_html(
         "                var container = document.getElementById('pageSliderContainer');\n"
         "                if (!track || !container) return;\n"
         "                track.innerHTML = '';\n"
-        "                var notchCount = Math.max(2, Math.min(currentTotalPages, 51));\n"
-        "                var containerHeight = getContainerHeight();\n"
+        "                var notchCount = Math.min(currentTotalPages, 51);\n"
+        "                var containerHeight = container.offsetHeight;\n"
         "                var notchSpacing = containerHeight / (notchCount - 1);\n"
-        "                var centerX = Math.max(16, (container.offsetWidth || 36) / 2);\n"
+        "                var centerX = container.offsetWidth / 2;\n"
         "                var centerIndex = Math.floor(notchCount / 2);\n"
         "                for (var i = 0; i < notchCount; i++) {\n"
         "                    var notch = document.createElement('div');\n"
@@ -1210,32 +1212,6 @@ def generate_flipbook_html(
         "                track.style.height = containerHeight + 'px';\n"
         "            }\n"
         "\n"
-        "            function getPageFromScroll(scrollY) {\n"
-        "                var containerHeight = getContainerHeight();\n"
-        "                var centerY = containerHeight / 2;\n"
-        "                var progress = (-scrollY + centerY) / containerHeight;\n"
-        "                var clamped = Math.max(0, Math.min(1, progress));\n"
-        "                var span = Math.max(1, currentTotalPages - 1);\n"
-        "                return Math.floor(clamped * span) + 1;\n"
-        "            }\n"
-        "\n"
-        "            function setTrackPosition(pageNum) {\n"
-        "                var track = document.getElementById('pageTrack');\n"
-        "                if (!track) return;\n"
-        "                var span = Math.max(1, currentTotalPages - 1);\n"
-        "                var clampedPage = Math.max(1, Math.min(currentTotalPages, pageNum));\n"
-        "                var progress = (clampedPage - 1) / span;\n"
-        "                var containerHeight = getContainerHeight();\n"
-        "                var centerY = containerHeight / 2;\n"
-        "                var scrollY = -(progress * containerHeight) + centerY;\n"
-        "                track.style.transform = 'translateY(' + scrollY + 'px)';\n"
-        "            }\n"
-        "\n"
-        "            window.ribbonCreateNotches = createPageNotches;\n"
-        "            window.ribbonSetTrackPosition = setTrackPosition;\n"
-        "            window.ribbonGetPageFromScroll = getPageFromScroll;\n"
-        "            window.ribbonUpdateDisplay = updatePageDisplay;\n"
-        "\n"
         "            function setupPageScrolling() {\n"
         "                var $ = window.jQuery;\n"
         "                var container = document.getElementById('pageSliderContainer');\n"
@@ -1243,60 +1219,68 @@ def generate_flipbook_html(
         "                var overlay = document.getElementById('pageScrollOverlay');\n"
         "                if (!container || !track) return;\n"
         "\n"
+        "                function getPageFromScroll(scrollY) {\n"
+        "                    var containerHeight = container.offsetHeight;\n"
+        "                    var centerY = containerHeight / 2;\n"
+        "                    var progress = (-scrollY + centerY) / containerHeight;\n"
+        "                    var clamped = Math.max(0, Math.min(1, progress));\n"
+        "                    return Math.floor(clamped * (currentTotalPages - 1)) + 1;\n"
+        "                }\n"
+        "\n"
         "                function updatePageFromScroll(scrollY) {\n"
-        "                    if (!window.pageScrollDragging) return;\n"
+        "                    if (!pageScrollDragging) return;\n"
         "                    var pageNum = getPageFromScroll(scrollY);\n"
         "                    updatePageDisplay(pageNum);\n"
-        "                    scheduleTurnPage(pageNum, 80);\n"
+        "                    var $magazine = $ ? $('#magazine') : null;\n"
+        "                    if ($magazine && $magazine.turn) $magazine.turn('page', pageNum);\n"
+        "                }\n"
+        "\n"
+        "                function setTrackPosition(pageNum) {\n"
+        "                    if (!track || !container) return;\n"
+        "                    var progress = (pageNum - 1) / (currentTotalPages - 1);\n"
+        "                    var containerHeight = container.offsetHeight;\n"
+        "                    var centerY = containerHeight / 2;\n"
+        "                    var scrollY = -(progress * containerHeight) + centerY;\n"
+        "                    track.style.transform = 'translateY(' + scrollY + 'px)';\n"
         "                }\n"
         "\n"
         "                function startDrag() {\n"
-        "                    window.pageScrollDragging = true;\n"
-        "                    showOverlay(3000);\n"
+        "                    pageScrollDragging = true;\n"
+        "                    showOverlay(2000);\n"
         "                    container.style.cursor = 'grabbing';\n"
         "                    if (hideTimeout) clearTimeout(hideTimeout);\n"
         "                    if (activeTimeout) clearTimeout(activeTimeout);\n"
         "                }\n"
         "\n"
         "                function endDrag() {\n"
-        "                    window.pageScrollDragging = false;\n"
+        "                    pageScrollDragging = false;\n"
         "                    container.style.cursor = 'grab';\n"
         "                    var scroll = getTranslateYValue(track.style.transform);\n"
         "                    var pageNum = getPageFromScroll(scroll);\n"
         "                    setTrackPosition(pageNum);\n"
         "                    updatePageDisplay(pageNum);\n"
-        "                    goToFlipbookPage(pageNum);\n"
         "                    if (hideTimeout) clearTimeout(hideTimeout);\n"
         "                    hideTimeout = setTimeout(function () {\n"
         "                        var o = document.getElementById('pageScrollOverlay');\n"
-        "                        if (o && !window.pageScrollDragging) o.style.opacity = '0.35';\n"
-        "                    }, 2500);\n"
+        "                        if (o && !pageScrollDragging) o.style.opacity = '0';\n"
+        "                    }, 2000);\n"
         "                    if (activeTimeout) clearTimeout(activeTimeout);\n"
         "                    activeTimeout = setTimeout(function () {\n"
         "                        var d = document.getElementById('pageDisplayCenter');\n"
-        "                        if (d && !window.pageScrollDragging) d.style.opacity = '0';\n"
-        "                    }, 2500);\n"
+        "                        if (d && !pageScrollDragging) d.style.opacity = '0';\n"
+        "                    }, 2000);\n"
         "                }\n"
-        "\n"
-        "                container.addEventListener('mouseenter', function () {\n"
-        "                    showOverlay(3000);\n"
-        "                });\n"
         "\n"
         "                container.addEventListener('mousedown', function (e) {\n"
         "                    e.preventDefault();\n"
-        "                    e.stopPropagation();\n"
         "                    startDrag();\n"
         "                    pageTrackStartY = e.clientY;\n"
         "                    pageTrackStartScroll = getTranslateYValue(track.style.transform);\n"
-        "                    if (!pageTrackStartScroll) {\n"
-        "                        setTrackPosition(getSavedPage());\n"
-        "                        pageTrackStartScroll = getTranslateYValue(track.style.transform);\n"
-        "                    }\n"
         "                    updatePageDisplay(getPageFromScroll(pageTrackStartScroll));\n"
         "                });\n"
         "\n"
         "                document.addEventListener('mousemove', function (e) {\n"
-        "                    if (!window.pageScrollDragging) return;\n"
+        "                    if (!pageScrollDragging) return;\n"
         "                    e.preventDefault();\n"
         "                    var delta = e.clientY - pageTrackStartY;\n"
         "                    var newScroll = pageTrackStartScroll + delta;\n"
@@ -1305,25 +1289,20 @@ def generate_flipbook_html(
         "                });\n"
         "\n"
         "                document.addEventListener('mouseup', function () {\n"
-        "                    if (window.pageScrollDragging) endDrag();\n"
+        "                    if (pageScrollDragging) endDrag();\n"
         "                });\n"
         "\n"
         "                container.addEventListener('touchstart', function (e) {\n"
         "                    e.preventDefault();\n"
-        "                    e.stopPropagation();\n"
         "                    startDrag();\n"
         "                    pageTrackStartY = e.touches[0].clientY;\n"
         "                    pageTrackStartScroll = getTranslateYValue(track.style.transform);\n"
-        "                    if (!pageTrackStartScroll) {\n"
-        "                        setTrackPosition(getSavedPage());\n"
-        "                        pageTrackStartScroll = getTranslateYValue(track.style.transform);\n"
-        "                    }\n"
         "                    updatePageDisplay(getPageFromScroll(pageTrackStartScroll));\n"
         "                }, { passive: false });\n"
         "\n"
         "                container.addEventListener('touchmove', function (e) {\n"
         "                    e.preventDefault();\n"
-        "                    if (!window.pageScrollDragging) return;\n"
+        "                    if (!pageScrollDragging) return;\n"
         "                    var delta = e.touches[0].clientY - pageTrackStartY;\n"
         "                    var newScroll = pageTrackStartScroll + delta;\n"
         "                    track.style.transform = 'translateY(' + newScroll + 'px)';\n"
@@ -1331,15 +1310,14 @@ def generate_flipbook_html(
         "                }, { passive: false });\n"
         "\n"
         "                container.addEventListener('touchend', function (e) {\n"
-        "                    if (window.pageScrollDragging) endDrag();\n"
+        "                    if (pageScrollDragging) endDrag();\n"
         "                    e.preventDefault();\n"
         "                });\n"
         "\n"
         "                var $magazine = $ ? $('#magazine') : null;\n"
         "                if ($magazine && $magazine.turn) {\n"
         "                    $magazine.bind('turned', function (e, page) {\n"
-        "                        lastTurnedPage = page;\n"
-        "                        if (!window.pageScrollDragging) {\n"
+        "                        if (!pageScrollDragging) {\n"
         "                            setTrackPosition(page);\n"
         "                            updatePageDisplay(page);\n"
         "                        }\n"
@@ -1347,47 +1325,34 @@ def generate_flipbook_html(
         "                }\n"
         "\n"
         "                var savedPage = getSavedPage();\n"
-        "                createPageNotches();\n"
-        "                setTrackPosition(savedPage);\n"
-        "                updatePageDisplay(savedPage);\n"
-        "                if (overlay) overlay.style.opacity = '1';\n"
-        "                showOverlay(3500);\n"
-        "                showDisplay(3500);\n"
+        "                setTimeout(function () {\n"
+        "                    createPageNotches();\n"
+        "                    setTrackPosition(savedPage);\n"
+        "                    updatePageDisplay(savedPage);\n"
+        "                    if (overlay) overlay.style.opacity = '1';\n"
+        "                    showOverlay(3000);\n"
+        "                    showDisplay(3000);\n"
+        "                }, 100);\n"
+        "                setTimeout(function () {\n"
+        "                    var $mag = $ ? $('#magazine') : null;\n"
+        "                    if ($mag && $mag.turn) $mag.turn('page', savedPage);\n"
+        "                }, 300);\n"
         "            }\n"
         "\n"
         "            function init() {\n"
         "                if (!document.body) { setTimeout(init, 50); return; }\n"
         "                createScrollOverlay();\n"
-        "                createPageNotches();\n"
-        "                setTrackPosition(getSavedPage());\n"
         "                var attempts = 0;\n"
         "                var interval = setInterval(function () {\n"
         "                    attempts++;\n"
         "                    var $ = window.jQuery;\n"
         "                    var $magazine = ($ && $('#magazine').length) ? $('#magazine') : null;\n"
-        "                    if (($magazine && $magazine.turn && typeof $magazine.turn('page') !== 'undefined') || attempts > 80) {\n"
+        "                    if (($magazine && $magazine.turn && typeof $magazine.turn('page') !== 'undefined') || attempts > 60) {\n"
         "                        clearInterval(interval);\n"
-        "                        setupPageScrolling();\n"
+        "                        setTimeout(setupPageScrolling, 200);\n"
         "                    }\n"
         "                }, 100);\n"
         "            }\n"
-        "\n"
-        "            window.addEventListener('resize', function () {\n"
-        "                updateOverlayPosition();\n"
-        "                createPageNotches();\n"
-        "                if (!window.pageScrollDragging) {\n"
-        "                    setTrackPosition(window.currentPageNumber || getSavedPage());\n"
-        "                }\n"
-        "            });\n"
-        "            window.addEventListener('orientationchange', function () {\n"
-        "                setTimeout(function () {\n"
-        "                    updateOverlayPosition();\n"
-        "                    createPageNotches();\n"
-        "                    if (!window.pageScrollDragging) {\n"
-        "                        setTrackPosition(window.currentPageNumber || getSavedPage());\n"
-        "                    }\n"
-        "                }, 150);\n"
-        "            });\n"
         "\n"
         "            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);\n"
         "            else init();\n"
@@ -1430,10 +1395,8 @@ def generate_flipbook_html(
         "                        overlay.style.bottom = '0';\n"
         "                    }\n"
         "                    setTimeout(function () {\n"
-        "                        if (typeof window.ribbonCreateNotches === 'function') window.ribbonCreateNotches();\n"
-        "                        if (typeof window.ribbonSetTrackPosition === 'function' && !window.pageScrollDragging) {\n"
-        "                            window.ribbonSetTrackPosition(window.currentPageNumber || 1);\n"
-        "                        }\n"
+        "                        if (typeof createPageNotches === 'function') createPageNotches();\n"
+        "                        if (typeof setTrackPosition === 'function' && window.currentPageNumber) setTrackPosition(window.currentPageNumber);\n"
         "                    }, 50);\n"
         "                }\n"
         "                adjustHeight();\n"
@@ -1448,7 +1411,6 @@ def generate_flipbook_html(
         "        (function () {\n"
         "            var wheelTimeout = null, lastScrollTime = 0, isScrolling = false;\n"
         "            var scrollThrottle = 80;\n"
-        "            var totalNum = " + str(page_count_num) + ";\n"
         "\n"
         "            function getTranslateYValue(transformStr) {\n"
         "                if (!transformStr || transformStr.indexOf('translateY(') === -1) return 0;\n"
@@ -1458,34 +1420,26 @@ def generate_flipbook_html(
         "                return isNaN(parsed) ? 0 : parsed;\n"
         "            }\n"
         "\n"
-        "            function getContainerHeight() {\n"
-        "                var container = document.getElementById('pageSliderContainer');\n"
-        "                if (container && container.offsetHeight > 20) return container.offsetHeight;\n"
-        "                var vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;\n"
-        "                return Math.max(120, (vh || 600) * 0.85);\n"
-        "            }\n"
-        "\n"
         "            function getPageFromScroll(scrollY) {\n"
-        "                if (typeof window.ribbonGetPageFromScroll === 'function') {\n"
-        "                    return window.ribbonGetPageFromScroll(scrollY);\n"
-        "                }\n"
-        "                var containerHeight = getContainerHeight();\n"
+        "                var container = document.getElementById('pageSliderContainer');\n"
+        "                if (!container) return 1;\n"
+        "                var containerHeight = container.offsetHeight;\n"
         "                var centerY = containerHeight / 2;\n"
         "                var progress = (-scrollY + centerY) / containerHeight;\n"
         "                var clamped = Math.max(0, Math.min(1, progress));\n"
-        "                return Math.floor(clamped * Math.max(1, totalNum - 1)) + 1;\n"
+        "                return Math.floor(clamped * ("
+        + str(page_count_num)
+        + "-1)) + 1;\n"
         "            }\n"
         "\n"
         "            function setTrackPosition(pageNum) {\n"
-        "                if (typeof window.ribbonSetTrackPosition === 'function') {\n"
-        "                    window.ribbonSetTrackPosition(pageNum);\n"
-        "                    return;\n"
-        "                }\n"
         "                var track = document.getElementById('pageTrack');\n"
-        "                if (!track) return;\n"
-        "                var span = Math.max(1, totalNum - 1);\n"
-        "                var progress = (pageNum - 1) / span;\n"
-        "                var containerHeight = getContainerHeight();\n"
+        "                var container = document.getElementById('pageSliderContainer');\n"
+        "                if (!track || !container) return;\n"
+        "                var progress = (pageNum - 1) / ("
+        + str(page_count_num)
+        + "-1);\n"
+        "                var containerHeight = container.offsetHeight;\n"
         "                var centerY = containerHeight / 2;\n"
         "                var scrollY = -(progress * containerHeight) + centerY;\n"
         "                track.style.transform = 'translateY(' + scrollY + 'px)';\n"
@@ -1494,15 +1448,19 @@ def generate_flipbook_html(
         "            function updatePageDisplayWithoutSave(pageNum) {\n"
         "                var display = document.getElementById('pageDisplayCenter');\n"
         "                if (display) {\n"
-        "                    display.innerHTML = '<span style=\"font-family:monospace;font-style:normal;font-weight:bold;\"></span>' + pageNum + '/' + totalNum;\n"
+        "                    display.innerHTML = '<span style=\"font-family:monospace;font-style:normal;font-weight:bold;\"></span>' + pageNum + '/' + "
+        + str(page_count_num)
+        + ";\n"
         "                }\n"
         "            }\n"
         "\n"
         "            function savePageAndUpdateDisplay(pageNum) {\n"
         "                var display = document.getElementById('pageDisplayCenter');\n"
         "                if (display) {\n"
-        "                    display.innerHTML = '<span style=\"font-family:monospace;font-style:normal;font-weight:bold;\"></span>' + pageNum + '/' + totalNum;\n"
-        "                    try { localStorage.setItem('flipbook_last_page_' + title, pageNum); } catch (e) { }\n"
+        "                    display.innerHTML = '<span style=\"font-family:monospace;font-style:normal;font-weight:bold;\"></span>' + pageNum + '/' + "
+        + str(page_count_num)
+        + ";\n"
+        "                    localStorage.setItem('flipbook_last_page_' + title, pageNum);\n"
         "                }\n"
         "            }\n"
         "\n"
@@ -1523,16 +1481,16 @@ def generate_flipbook_html(
         "                if (window.wheelHideTimeout) clearTimeout(window.wheelHideTimeout);\n"
         "                if (window.wheelDisplayTimeout) clearTimeout(window.wheelDisplayTimeout);\n"
         "                window.wheelHideTimeout = setTimeout(function () {\n"
-        "                    if (overlay && !window.pageScrollDragging && !isScrolling) overlay.style.opacity = '0.35';\n"
-        "                }, 2000);\n"
+        "                    if (overlay && !window.pageScrollDragging && !isScrolling) overlay.style.opacity = '0';\n"
+        "                }, 1500);\n"
         "                window.wheelDisplayTimeout = setTimeout(function () {\n"
         "                    if (display && !window.pageScrollDragging && !isScrolling) display.style.opacity = '0';\n"
-        "                }, 2000);\n"
+        "                }, 1500);\n"
         "                var currentScroll = getTranslateYValue(track.style.transform);\n"
         "                var sensitivity = 1.5;\n"
         "                var delta = e.deltaY * sensitivity;\n"
         "                var newScroll = currentScroll + delta;\n"
-        "                var containerHeight = getContainerHeight();\n"
+        "                var containerHeight = container.offsetHeight;\n"
         "                var centerY = containerHeight / 2;\n"
         "                var minScroll = -centerY;\n"
         "                var maxScroll = containerHeight - centerY;\n"
@@ -1540,6 +1498,8 @@ def generate_flipbook_html(
         "                track.style.transform = 'translateY(' + newScroll + 'px)';\n"
         "                var pageNum = getPageFromScroll(newScroll);\n"
         "                updatePageDisplayWithoutSave(pageNum);\n"
+        "                var $magazine = $ ? $('#magazine') : null;\n"
+        "                if ($magazine && $magazine.turn) $magazine.turn('page', pageNum);\n"
         "                if (wheelTimeout) clearTimeout(wheelTimeout);\n"
         "                wheelTimeout = setTimeout(function () {\n"
         "                    isScrolling = true;\n"
@@ -1547,19 +1507,16 @@ def generate_flipbook_html(
         "                    var finalPage = getPageFromScroll(finalScroll);\n"
         "                    setTrackPosition(finalPage);\n"
         "                    savePageAndUpdateDisplay(finalPage);\n"
-        "                    var $mag = ($ && $('#magazine').length) ? $('#magazine') : null;\n"
-        "                    if ($mag && $mag.turn) {\n"
-        "                        try {\n"
-        "                            if (typeof loadPageImage === 'function') loadPageImage(finalPage, true);\n"
-        "                            $mag.turn('page', finalPage);\n"
-        "                        } catch (err) { }\n"
-        "                    }\n"
+        "                    var $mag = $ ? $('#magazine') : null;\n"
+        "                    if ($mag && $mag.turn) $mag.turn('page', finalPage);\n"
         "                    setTimeout(function () { isScrolling = false; }, 200);\n"
-        "                }, 110);\n"
+        "                }, 100);\n"
         "            }\n"
         "\n"
         "            function initWheelScrolling() {\n"
-        "                window.currentTotalPages = totalNum;\n"
+        "                window.currentTotalPages = "
+        + str(page_count_num)
+        + ";\n"
         "                window.pageScrollDragging = false;\n"
         "                window.addEventListener('wheel', handleWheel, { passive: false });\n"
         "            }\n"
