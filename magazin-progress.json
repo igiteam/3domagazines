@@ -5,13 +5,13 @@
     "display_title": "computer shopper may 2008",
     "source_url": "https://archive.org/download/computer-shopper-may-2008/computer-shopper-may-2008.pdf",
     "format": "pdf",
-    "stage": "downloading",
+    "stage": "rendering",
     "status": "in_progress",
-    "message": "Downloading source archive...",
-    "percent": 5,
-    "current_page": 0,
-    "total_pages": 0,
-    "updated_at": "2026-12-02T10:09:07.362231+00:00"
+    "message": "Rendering page 1 of 100",
+    "percent": 12,
+    "current_page": 1,
+    "total_pages": 100,
+    "updated_at": "2026-12-02T10:09:19.871709+00:00"
   },
   "a4f388c7dea6773ae49bfa6d4da94085": {
     "id": "a4f388c7dea6773ae49bfa6d4da94085",
