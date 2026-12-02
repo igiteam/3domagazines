@@ -1762,22 +1762,35 @@
         }
 
         async function iaFetchCollectionDocs(collectionId) {
-            const params = new URLSearchParams();
-            params.set('q', `collection:${collectionId}`);
-            params.append('fl[]', 'identifier');
-            params.append('fl[]', 'title');
-            params.append('fl[]', 'date');
-            params.append('sort[]', 'date desc');
-            params.set('rows', '25');
-            params.set('page', '1');
-            params.set('output', 'json');
+            const queries = [
+                `collection:${collectionId} AND (format:PDF OR format:CBZ)`,
+                `collection:${collectionId}`
+            ];
 
-            const res = await fetch(`https://archive.org/advancedsearch.php?${params.toString()}`, {
-                headers: { Accept: 'application/json' }
-            });
-            if (!res.ok) throw new Error(`Archive.org search returned HTTP ${res.status}`);
-            const json = await res.json();
-            return Array.isArray(json?.response?.docs) ? json.response.docs : [];
+            for (const q of queries) {
+                const params = new URLSearchParams();
+                params.set('q', q);
+                params.append('fl[]', 'identifier');
+                params.append('fl[]', 'title');
+                params.append('fl[]', 'date');
+                params.append('fl[]', 'mediatype');
+                params.append('sort[]', 'date desc');
+                params.set('rows', '25');
+                params.set('page', '1');
+                params.set('output', 'json');
+
+                const res = await fetch(`https://archive.org/advancedsearch.php?${params.toString()}`, {
+                    headers: { Accept: 'application/json' }
+                });
+                if (!res.ok) continue;
+                const json = await res.json();
+                const docs = Array.isArray(json?.response?.docs) ? json.response.docs : [];
+                const itemDocs = docs.filter(d => d && d.identifier && String(d.mediatype || '').toLowerCase() !== 'collection');
+                if (itemDocs.length > 0) {
+                    return itemDocs;
+                }
+            }
+            return [];
         }
 
         async function iaSearchCatalog(rawQuery, formatFilter = '', rows = 25) {
@@ -1785,6 +1798,13 @@
             if (!queryText) {
                 iaSetStats('Error: Enter a search query (for example: computer shopper 1986).', true);
                 return;
+            }
+
+            // If a full Archive.org URL was pasted into the search box, route it to iaLoadItem()
+            const parsedUrlId = /^https?:\/\//i.test(queryText) ? iaParseIdentifier(queryText) : '';
+            if (parsedUrlId) {
+                document.getElementById('iaItemUrl').value = queryText;
+                return iaLoadItem();
             }
 
             const searchBtn = document.getElementById('iaSearchCatalogBtn');
@@ -1809,6 +1829,7 @@
                 params.append('fl[]', 'identifier');
                 params.append('fl[]', 'title');
                 params.append('fl[]', 'date');
+                params.append('fl[]', 'mediatype');
                 params.append('sort[]', 'downloads desc');
                 params.set('rows', String(Math.max(1, Math.min(Number(rows) || 25, 50))));
                 params.set('page', '1');
@@ -1819,7 +1840,8 @@
                 });
                 if (!res.ok) throw new Error(`Archive.org search returned HTTP ${res.status}`);
                 const json = await res.json();
-                const docs = Array.isArray(json?.response?.docs) ? json.response.docs : [];
+                const docs = (Array.isArray(json?.response?.docs) ? json.response.docs : [])
+                    .filter(d => d && d.identifier && String(d.mediatype || '').toLowerCase() !== 'collection');
 
                 if (!docs.length) {
                     iaState.files = [];
