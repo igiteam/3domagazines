@@ -21,11 +21,11 @@
     "format": "pdf",
     "stage": "rendering",
     "status": "in_progress",
-    "message": "Rendering page 10 of 24",
-    "percent": 37,
-    "current_page": 10,
+    "message": "Rendering page 17 of 24",
+    "percent": 54,
+    "current_page": 17,
     "total_pages": 24,
-    "updated_at": "2026-12-02T11:08:36.874601+00:00"
+    "updated_at": "2026-12-02T11:08:47.816215+00:00"
   },
   "61a765c99fda4cd15bb5e397d8b3be40": {
     "id": "61a765c99fda4cd15bb5e397d8b3be40",
