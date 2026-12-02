@@ -4,11 +4,11 @@
   "display_title": "ComputerShopper December2001",
   "source_url": "https://archive.org/download/ComputerShopper_2001-12/ComputerShopper_December2001.pdf",
   "format": "pdf",
-  "stage": "downloading",
+  "stage": "rendering",
   "status": "in_progress",
-  "message": "Downloading source archive...",
-  "percent": 5,
-  "current_page": 0,
-  "total_pages": 0,
-  "updated_at": "2026-12-02T09:38:34.727766+00:00"
+  "message": "Rendering page 1 of 246",
+  "percent": 12,
+  "current_page": 1,
+  "total_pages": 246,
+  "updated_at": "2026-12-02T09:38:57.445043+00:00"
 }
