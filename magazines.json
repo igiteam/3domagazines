@@ -1,6 +1,23 @@
 {
   "success": true,
   "history": [
-  
+    {
+      "id": "bee89f8fed4716ba10a68c09f5955dca",
+      "title": "Computer_Shopper_Jul_89_Vol_9_No_7_Atari_Articles_text",
+      "format": "pdf",
+      "page_count": 14,
+      "created_at": "2026-12-02T12:07:31.470069+00:00",
+      "timestamp": 1796213251,
+      "html_url": "https://html.macosxjs.com/?https%3A%2F%2Fraw.githubusercontent.com%2Figiteam%2Fflipbook%2Frefs%2Fheads%2Fmain%2Fraw_flipbooks%2FComputer_Shopper_Jul_89_Vol_9_No_7_Atari_Articles_text%2FComputer_Shopper_Jul_89_Vol_9_No_7_Atari_Articles_text_flipbook.html",
+      "raw_html_url": "https://raw.githubusercontent.com/igiteam/flipbook/refs/heads/main/raw_flipbooks/Computer_Shopper_Jul_89_Vol_9_No_7_Atari_Articles_text/Computer_Shopper_Jul_89_Vol_9_No_7_Atari_Articles_text_flipbook.html",
+      "zip_url": "https://github.com/igiteam/flipbook/releases/download/flipbook-computer-shopper-jul-89-vol-9-no-7-atari-articles-text-bee89f8fed/flipbook_bee89f8fed4716ba10a68c09f5955dca.zip",
+      "cover_url": "https://raw.githubusercontent.com/igiteam/flipbook/refs/heads/main/flipbookfavs/bee89f8fed4716ba10a68c09f5955dca_cover.png",
+      "og_image_url": "https://raw.githubusercontent.com/igiteam/flipbook/refs/heads/main/flipbookfavs/bee89f8fed4716ba10a68c09f5955dca_cover.png",
+      "release_tag": "flipbook-computer-shopper-jul-89-vol-9-no-7-atari-articles-text-bee89f8fed",
+      "source": "url",
+      "source_url": "https://archive.org/download/computer-shopper-jul-89-vol-9-no-7-atari-articles/Computer_Shopper_Jul_89_Vol_9_No_7_Atari_Articles_text.pdf",
+      "original_name": "Computer Shopper Jul 89 Vol 9 No 7 Atari Articles text",
+      "display_title": "Computer Shopper Jul 89 Vol 9 No 7 Atari Articles text"
+    }
   ]
 }
