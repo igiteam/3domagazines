@@ -1,5 +1,7 @@
 # flipbook
 
+[https://flipbook.macosxjs.com](https://flipbook.macosxjs.com)
+
 ## Screenshots
 
 ![Example Output](https://raw.githubusercontent.com/igiteam/flipbook/refs/heads/main/pdf-to-flipbook-example.gif)
