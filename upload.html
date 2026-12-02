@@ -370,6 +370,29 @@
             font-size: 12px;
             white-space: nowrap;
         }
+        .ia-file-action {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .ia-file-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 34px;
+            height: 36px;
+            border-radius: 9px;
+            text-decoration: none;
+            font-size: 14px;
+            color: #a5b4fc;
+            background: rgba(102, 126, 234, 0.16);
+            border: 1px solid rgba(102, 126, 234, 0.35);
+            transition: all 0.2s ease;
+        }
+        .ia-file-link:hover {
+            background: rgba(102, 126, 234, 0.3);
+            color: #fff;
+        }
         .ia-script-box {
             margin-top: 16px;
             padding-top: 16px;
@@ -1658,6 +1681,19 @@
 
                 const actionWrap = document.createElement('span');
                 actionWrap.className = 'ia-file-action';
+                const fileUrl = iaEffectiveDownloadUrl(f);
+                if (fileUrl) {
+                    const linkEl = document.createElement('a');
+                    linkEl.href = fileUrl;
+                    linkEl.target = '_blank';
+                    linkEl.rel = 'noopener noreferrer';
+                    linkEl.className = 'ia-file-link';
+                    linkEl.title = `Open ${f.name}`;
+                    linkEl.setAttribute('aria-label', `Open ${f.name}`);
+                    linkEl.textContent = '🔗';
+                    actionWrap.appendChild(linkEl);
+                }
+
                 const ext = iaExtOf(f.name);
                 if (ext === 'pdf' || ext === 'cbz') {
                     const useBtn = document.createElement('button');
