@@ -1,14 +1,14 @@
 {
   "id": "3ff76a9c0652002b2aee2d44524c9a24",
-  "title": "ComputerShopper 2002 April",
+  "title": "ComputerShopper_2002_April",
   "display_title": "ComputerShopper 2002 April",
   "source_url": "https://archive.org/download/computer_shopper-2002-04/ComputerShopper_2002_April.pdf",
   "format": "pdf",
-  "stage": "queued",
+  "stage": "downloading",
   "status": "in_progress",
-  "message": "Queued \u2014 preparing runner environment...",
-  "percent": 2,
+  "message": "Downloading source archive...",
+  "percent": 5,
   "current_page": 0,
   "total_pages": 0,
-  "updated_at": "2026-12-02T10:29:06.635331+00:00"
+  "updated_at": "2026-12-02T10:29:18.234171+00:00"
 }
