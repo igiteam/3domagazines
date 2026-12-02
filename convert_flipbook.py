@@ -514,38 +514,38 @@ def generate_flipbook_html(
         "<!DOCTYPE html>\n"
         "<html>\n"
         "<head>\n"
-        '    <meta charset="UTF-8">\n'
-        '    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">\n'
-        '    <meta name="apple-mobile-web-app-capable" content="yes">\n'
-        '    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n'
+        "    <meta charset='UTF-8'>\n"
+        "    <meta name='viewport' content='width=device-width, initial-scale=1.0, user-scalable=no'>\n"
+        "    <meta name='apple-mobile-web-app-capable' content='yes'>\n"
+        "    <meta name='apple-mobile-web-app-status-bar-style' content='black-translucent'>\n"
         "\n"
         "    <!-- Favicons -->\n"
-        '    <link rel="icon" type="image/png" href="' + icon_url + '">\n'
-        '    <link rel="apple-touch-icon" href="' + icon_url + '" sizes="180x180">\n'
+        "    <link rel='icon' type='image/png' href='" + icon_url + "'>\n"
+        "    <link rel='apple-touch-icon' href='" + icon_url + "' sizes='180x180'>\n"
         "\n"
         "    <!-- Open Graph / Social Media Meta Tags -->\n"
-        '    <meta property="og:title" content="' + safe_title + ' - Interactive Flipbook">\n'
-        '    <meta property="og:description" content="Interactive flipbook magazine with '
+        "    <meta property='og:title' content='" + safe_title + " - Interactive Flipbook'>\n"
+        "    <meta property='og:description' content='Interactive flipbook magazine with "
         + str(page_count_num)
-        + ' pages. Read online with realistic page-turning effects.">\n'
-        '    <meta property="og:image" content="' + og_img + '">\n'
-        '    <meta property="og:image:width" content="1200">\n'
-        '    <meta property="og:image:height" content="630">\n'
-        '    <meta property="og:image:alt" content="' + safe_title + ' flipbook cover">\n'
-        '    <meta property="og:type" content="website">\n'
-        '    <meta property="og:url" content="' + og_url + '">\n'
-        '    <meta property="og:site_name" content="PDF to FlipBook">\n'
+        + " pages. Read online with realistic page-turning effects.'>\n"
+        "    <meta property='og:image' content='" + og_img + "'>\n"
+        "    <meta property='og:image:width' content='1200'>\n"
+        "    <meta property='og:image:height' content='630'>\n"
+        "    <meta property='og:image:alt' content='" + safe_title + " flipbook cover'>\n"
+        "    <meta property='og:type' content='website'>\n"
+        "    <meta property='og:url' content='" + og_url + "'>\n"
+        "    <meta property='og:site_name' content='PDF to FlipBook'>\n"
         "\n"
         "    <!-- Twitter Card -->\n"
-        '    <meta name="twitter:card" content="summary_large_image">\n'
-        '    <meta name="twitter:title" content="' + safe_title + ' - FlipBook">\n'
-        '    <meta name="twitter:description" content="Interactive flipbook magazine with '
+        "    <meta name='twitter:card' content='summary_large_image'>\n"
+        "    <meta name='twitter:title' content='" + safe_title + " - FlipBook'>\n"
+        "    <meta name='twitter:description' content='Interactive flipbook magazine with "
         + str(page_count_num)
-        + ' pages">\n'
-        '    <meta name="twitter:image" content="' + og_img + '">\n'
-        '    <meta name="twitter:image:alt" content="' + safe_title + ' flipbook preview">\n'
+        + " pages'>\n"
+        "    <meta name='twitter:image' content='" + og_img + "'>\n"
+        "    <meta name='twitter:image:alt' content='" + safe_title + " flipbook preview'>\n"
         "\n"
-        '    <meta property="og:locale" content="en_US">\n'
+        "    <meta property='og:locale' content='en_US'>\n"
         "    <title>" + safe_title + " - FlipBook</title>\n"
         "    <style>\n"
         "        *, *::before, *::after {\n"
@@ -600,7 +600,7 @@ def generate_flipbook_html(
         "        }\n"
         "\n"
         "        .turn-page.loading::after {\n"
-        '            content: "📰";\n'
+        "            content: '📰';\n"
         "            position: absolute;\n"
         "            top: 50%;\n"
         "            left: 50%;\n"
@@ -646,7 +646,7 @@ def generate_flipbook_html(
         "    </style>\n"
         "</head>\n"
         "<body>\n"
-        '    <div id="magazine"></div>\n'
+        "    <div id='magazine'></div>\n"
         "    <script>\n"
         "        var totalPages = " + str(page_count_num) + ";\n"
         "        var title = '" + safe_title + "';\n"
@@ -1003,18 +1003,18 @@ def generate_flipbook_html(
         "\n"
         "                var overlayHTML =\n"
         "                    '<div id=\"pageScrollOverlay\" style=\"position:fixed;left:50%;transform:translateX(-50%);top:0;bottom:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;opacity:1;transition:opacity 0.3s ease;\">' +\n"
-        "                        '<div class=\"vertical-ribbon-base\" style=\"position:absolute;overflow:hidden;left:50%;transform:translateX(-50%);top:0;bottom:0;font-size:14px;font-weight:bold;color:#fff;--r:0.8em;border-inline:0.5em solid #0000;padding:0.5em 0.2em calc(var(--r) + 0.2em);clip-path:polygon(0 0, 100% 0, 100% 100%, calc(100% - 0.5em) 100%, 50% calc(100% - var(--r)), 0.5em 100%, 0 100%);background:url(\'https://raw.githubusercontent.com/igiteam/flipbook/refs/heads/main/ribbon.png\') repeat-y center top / 100% auto;width:48px;height:85vh;max-height:85%;display:flex;align-items:center;justify-content:center;white-space:nowrap;box-shadow:2px 2px 8px rgba(0,0,0,0.3);z-index:9998;\">' +\n"
-        "                            '<span style=\"writing-mode:vertical-rl;text-orientation:mixed;\"></span>' +
+        "                        '<div class=\"vertical-ribbon-base\" style=\"position:absolute;overflow:hidden;left:50%;transform:translateX(-50%);top:0;bottom:0;font-size:14px;font-weight:bold;color:#fff;--r:0.8em;border-inline:0.5em solid #0000;padding:0.5em 0.2em calc(var(--r) + 0.2em);clip-path:polygon(0 0, 100% 0, 100% 100%, calc(100% - 0.5em) 100%, 50% calc(100% - var(--r)), 0.5em 100%, 0 100%);background:url(\\'https://raw.githubusercontent.com/igiteam/flipbook/refs/heads/main/ribbon.png\\') repeat-y center top / 100% auto;width:48px;height:85vh;max-height:85%;display:flex;align-items:center;justify-content:center;white-space:nowrap;box-shadow:2px 2px 8px rgba(0,0,0,0.3);z-index:9998;\">' +\n"
+        "                            \"<span style='writing-mode:vertical-rl;text-orientation:mixed;'></span>\" +\n"
         "                        '</div>' +\n"
-        "                        '<div id=\"pageDisplayCenter\" style=\"position:absolute;left:28px;top:calc(50% - 3px);transform:translateY(-50%);font-family:\'Georgia\',\'Times New Roman\',serif;font-size:12px;font-weight:normal;font-style:italic;color:#fff8e7;background:url(\'https://raw.githubusercontent.com/igiteam/flipbook/refs/heads/main/ribbon2.png\') no-repeat center / 100% 100%;padding:8px;border-radius:0 4px 4px 0;backdrop-filter:blur(4px);pointer-events:none;white-space:nowrap;z-index:10;box-shadow:2px 2px 8px rgba(0,0,0,0.3);opacity:1;transition:opacity 0.2s ease;letter-spacing:0.5px;\">' +\n"
-        "                            '<span style=\"font-family:monospace;font-style:normal;font-weight:bold;\"></span>' + getSavedPage() + ' / ' + currentTotalPages +
+        "                        '<div id=\"pageDisplayCenter\" style=\"position:absolute;left:28px;top:calc(50% - 3px);transform:translateY(-50%);font-family:\\'Georgia\\',\\'Times New Roman\\',serif;font-size:12px;font-weight:normal;font-style:italic;color:#fff8e7;background:url(\\'https://raw.githubusercontent.com/igiteam/flipbook/refs/heads/main/ribbon2.png\\') no-repeat center / 100% 100%;padding:8px;border-radius:0 4px 4px 0;backdrop-filter:blur(4px);pointer-events:none;white-space:nowrap;z-index:10;box-shadow:2px 2px 8px rgba(0,0,0,0.3);opacity:1;transition:opacity 0.2s ease;letter-spacing:0.5px;\">' +\n"
+        "                            \"<span style='font-family:monospace;font-style:normal;font-weight:bold;'></span>\" + getSavedPage() + ' / ' + currentTotalPages +\n"
         "                        '</div>' +\n"
         "                        '<div id=\"pageSliderContainer\" style=\"position:relative;width:32px;height:85vh;max-height:85%;background:transparent;touch-action:none;pointer-events:auto;cursor:grab;z-index:9999;\">' +\n"
         "                            '<div style=\"position:absolute;top:0;left:0;width:100%;height:88vh;max-height:88%;overflow:hidden;pointer-events:none;\">' +\n"
         "                                '<div id=\"pageTrack\" style=\"position:absolute;top:0;left:0;width:100%;transition:none;\"></div>' +\n"
         "                            '</div>' +\n"
         "                            '<div style=\"position:absolute;left:50%;top:50%;transform:translate(-50%, -50%);font-size:20px;font-weight:bold;color:#fff;--r:0.5em;border-inline:0.3em solid #0000;padding:0.3em 0.15em calc(var(--r) + 0.15em);clip-path:polygon(0 0, 100% 0, 100% 100%, calc(100% - 0.3em) calc(100% - var(--r)), 50% 100%, 0.3em calc(100% - var(--r)), 0 100%);width:36px;height:40px;white-space:nowrap;z-index:15;pointer-events:none;display:flex;align-items:center;justify-content:center;\">' +\n"
-        "                                '<span style=\"writing-mode:vertical-rl;text-orientation:mixed;\">📖</span>' +\n"
+        "                                \"<span style='writing-mode:vertical-rl;text-orientation:mixed;'>📖</span>\" +\n"
         "                            '</div>' +\n"
         "                        '</div>' +\n"
         "                    '</div>';\n"
@@ -1067,7 +1067,7 @@ def generate_flipbook_html(
         "            function updatePageDisplay(pageNum) {\n"
         "                var d = document.getElementById('pageDisplayCenter');\n"
         "                if (d) {\n"
-        "                    d.innerHTML = '<span style=\"font-family:monospace;font-style:normal;font-weight:bold;\"></span>' + pageNum + '/' + currentTotalPages;\n"
+        "                    d.innerHTML = \"<span style='font-family:monospace;font-style:normal;font-weight:bold;'></span>\" + pageNum + '/' + currentTotalPages;\n"
         "                    savePage(pageNum);\n"
         "                    showDisplay();\n"
         "                }\n"
@@ -1331,13 +1331,13 @@ def generate_flipbook_html(
         "            function updatePageDisplayWithoutSave(pageNum) {\n"
         "                var display = document.getElementById('pageDisplayCenter');\n"
         "                if (display) {\n"
-        "                    display.innerHTML = '<span style=\"font-family:monospace;font-style:normal;font-weight:bold;\"></span>' + pageNum + '/' + totalNum;\n"
+        "                    display.innerHTML = \"<span style='font-family:monospace;font-style:normal;font-weight:bold;'></span>\" + pageNum + '/' + totalNum;\n"
         "                }\n"
         "            }\n"
         "            function savePageAndUpdateDisplay(pageNum) {\n"
         "                var display = document.getElementById('pageDisplayCenter');\n"
         "                if (display) {\n"
-        "                    display.innerHTML = '<span style=\"font-family:monospace;font-style:normal;font-weight:bold;\"></span>' + pageNum + '/' + totalNum;\n"
+        "                    display.innerHTML = \"<span style='font-family:monospace;font-style:normal;font-weight:bold;'></span>\" + pageNum + '/' + totalNum;\n"
         "                    try { localStorage.setItem('flipbook_last_page_' + title, pageNum); } catch (e) {}\n"
         "                }\n"
         "            }\n"
