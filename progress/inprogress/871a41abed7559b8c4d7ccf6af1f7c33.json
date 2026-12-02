@@ -4,11 +4,14 @@
   "display_title": "Computer Shopper Jan 1989 Vol 9 Num 1 Atari Articles text",
   "source_url": "https://archive.org/download/computer-shopper-jan-1989-vol-9-num-1-atari-articles/Computer_Shopper_Jan_1989_Vol_9_Num_1_Atari_Articles_text.pdf",
   "format": "pdf",
-  "stage": "rendering",
+  "stage": "uploading",
   "status": "in_progress",
-  "message": "Rendering page 20 of 24",
-  "percent": 62,
-  "current_page": 20,
+  "message": "Uploading flipbook_871a41abed7559b8c4d7ccf6af1f7c33.zip (82.35 MB) to GitHub Release...",
+  "percent": 88,
+  "current_page": 24,
   "total_pages": 24,
-  "updated_at": "2026-12-02T11:24:26.034305+00:00"
+  "updated_at": "2026-12-02T11:24:31.187950+00:00",
+  "zip_size_mb": 82.35,
+  "release_tag": "flipbook-computer-shopper-jan-1989-vol-9-num-1-atari-articles-text-871a41abed",
+  "raw_dir": "raw_flipbooks/Computer_Shopper_Jan_1989_Vol_9_Num_1_Atari_Articles_text"
 }
