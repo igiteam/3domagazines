@@ -5,13 +5,14 @@
     "display_title": "computer shopper may 2008",
     "source_url": "https://archive.org/download/computer-shopper-may-2008/computer-shopper-may-2008.pdf",
     "format": "pdf",
-    "stage": "rendering",
+    "stage": "packaging",
     "status": "in_progress",
-    "message": "Rendering page 98 of 100",
-    "percent": 70,
-    "current_page": 98,
+    "message": "Packaging flipbook ZIP archive...",
+    "percent": 82,
+    "current_page": 100,
     "total_pages": 100,
-    "updated_at": "2026-12-02T10:16:39.983359+00:00"
+    "updated_at": "2026-12-02T10:16:47.987604+00:00",
+    "raw_dir": "raw_flipbooks/computer_shopper_may_2008"
   },
   "a4f388c7dea6773ae49bfa6d4da94085": {
     "id": "a4f388c7dea6773ae49bfa6d4da94085",
