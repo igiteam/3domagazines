@@ -344,6 +344,7 @@
             font-size: 13px;
             color: #94a3b8;
             margin-bottom: 10px;
+            line-height: 1.45;
         }
         .ia-stats.error {
             color: #f87171;
@@ -704,10 +705,10 @@
         <div class="mode-panel" id="panelArchive" role="tabpanel" aria-labelledby="switchArchiveBtn">
             <div class="card">
                 <h2>🌐 Import &amp; Batch from Archive.org</h2>
-                <p class="card-subtitle">Load an Archive.org item, send a single file into the PDF/CBZ form, or batch-queue multiple files.</p>
+                <p class="card-subtitle">Paste an Archive.org item URL (or a collection URL to browse its issues), pick a file, or batch-queue multiple PDF/CBZ files.</p>
 
                 <div class="ia-bar">
-                    <input id="iaItemUrl" type="url" class="ia-input" placeholder="https://archive.org/details/item-identifier" aria-label="Archive.org item URL">
+                    <input id="iaItemUrl" type="url" class="ia-input" placeholder="https://archive.org/details/item-or-collection" aria-label="Archive.org item or collection URL">
                     <button type="button" class="btn btn-primary" id="iaLoadBtn">Load Item</button>
                     <button type="button" class="btn btn-success" id="iaBatchConvertBtn" disabled>⚡ Batch Convert Selected</button>
                     <button type="button" class="btn btn-secondary" id="iaMakeScriptBtn" disabled>📜 Generate .sh</button>
@@ -730,8 +731,8 @@
                         </select>
                     </div>
                     <div>
-                        <label class="field-label" for="iaSearch">Search Filenames</label>
-                        <input id="iaSearch" class="ia-input" placeholder="Filter by filename">
+                        <label class="field-label" for="iaSearch">Search Filenames / Items</label>
+                        <input id="iaSearch" class="ia-input" placeholder="Filter by name">
                     </div>
                 </div>
 
@@ -753,10 +754,10 @@
                     </div>
                 </div>
 
-                <div class="ia-stats" id="iaStats">Paste an Archive.org item URL above and click Load Item.</div>
+                <div class="ia-stats" id="iaStats">Paste an Archive.org item or collection URL above and click Load Item.</div>
 
                 <div class="ia-file-list" id="iaFileList">
-                    <div class="active-job-sub" style="padding: 14px;">Loaded Archive.org files will appear here.</div>
+                    <div class="active-job-sub" style="padding: 14px;">Loaded Archive.org files or collection items will appear here.</div>
                 </div>
 
                 <div class="ia-script-box" id="iaScriptBox">
@@ -938,8 +939,10 @@
         const queuedUrlsInSession = new Set();
 
         const iaState = {
+            mode: 'item', // 'item' | 'collection'
             identifier: '',
             files: [],
+            collectionItems: [],
             visible: [],
             selected: new Set(),
             scriptName: 'download_archive.sh',
@@ -966,6 +969,10 @@
             }
 
             if (batchBtn) {
+                if (iaState.mode === 'collection') {
+                    batchBtn.disabled = true;
+                    return;
+                }
                 const convertibleSelectedCount = iaState.files.filter(f => {
                     if (!iaState.selected.has(f.name)) return false;
                     const ext = iaExtOf(f.name);
@@ -1571,7 +1578,70 @@
             addLog(`Loaded Archive.org file into form: ${file.name}`, 'info');
         }
 
+        function iaRenderCollectionItems() {
+            const q = document.getElementById('iaSearch').value.trim().toLowerCase();
+            const items = iaState.collectionItems.filter(it => {
+                if (!q) return true;
+                const label = `${it.title || ''} ${it.identifier || ''} ${it.date || ''}`.toLowerCase();
+                return label.includes(q);
+            });
+
+            document.getElementById('iaSelectionCount').textContent = `${items.length} issue(s)`;
+            document.getElementById('iaBatchConvertBtn').disabled = true;
+            document.getElementById('iaMakeScriptBtn').disabled = true;
+            document.getElementById('iaSelectVisibleBtn').disabled = true;
+            document.getElementById('iaSelectAllBtn').disabled = true;
+            document.getElementById('iaClearSelectionBtn').disabled = true;
+
+            iaSetStats(`Collection "${iaState.identifier}" · showing ${items.length} of ${iaState.collectionItems.length} issues. Tap "Open Issue" on any item to load its PDF/CBZ files.`);
+
+            const listEl = document.getElementById('iaFileList');
+            listEl.innerHTML = '';
+            if (!items.length) {
+                listEl.innerHTML = '<div class="active-job-sub" style="padding:14px;">No issues in this collection match your search filter.</div>';
+                return;
+            }
+
+            const frag = document.createDocumentFragment();
+            items.forEach(it => {
+                const row = document.createElement('div');
+                row.className = 'ia-file-row';
+
+                const iconSpan = document.createElement('span');
+                iconSpan.textContent = '📚';
+
+                const nameSpan = document.createElement('span');
+                nameSpan.className = 'ia-file-name';
+                nameSpan.textContent = it.title || it.identifier;
+
+                const metaSpan = document.createElement('span');
+                metaSpan.className = 'ia-file-meta';
+                metaSpan.textContent = [it.date ? String(it.date).slice(0, 10) : '', it.identifier].filter(Boolean).join(' · ');
+
+                const actionWrap = document.createElement('span');
+                actionWrap.className = 'ia-file-action';
+                const openBtn = document.createElement('button');
+                openBtn.type = 'button';
+                openBtn.className = 'btn btn-primary btn-sm';
+                openBtn.textContent = 'Open Issue';
+                openBtn.addEventListener('click', () => {
+                    document.getElementById('iaItemUrl').value = `https://archive.org/details/${encodeURIComponent(it.identifier)}`;
+                    iaLoadItem();
+                });
+                actionWrap.appendChild(openBtn);
+
+                row.append(iconSpan, nameSpan, metaSpan, actionWrap);
+                frag.appendChild(row);
+            });
+            listEl.appendChild(frag);
+        }
+
         function iaUpdateSelectionUi() {
+            if (iaState.mode === 'collection') {
+                iaRenderCollectionItems();
+                return;
+            }
+
             const visible = iaFilteredFiles();
             iaState.visible = visible;
             const visibleSelected = visible.filter(f => iaState.selected.has(f.name)).length;
@@ -1642,6 +1712,25 @@
             listEl.appendChild(frag);
         }
 
+        async function iaFetchCollectionItems(collectionId) {
+            const params = new URLSearchParams();
+            params.set('q', `collection:${collectionId}`);
+            params.append('fl[]', 'identifier');
+            params.append('fl[]', 'title');
+            params.append('fl[]', 'date');
+            params.append('sort[]', 'date desc');
+            params.set('rows', '100');
+            params.set('page', '1');
+            params.set('output', 'json');
+
+            const res = await fetch(`https://archive.org/advancedsearch.php?${params.toString()}`, {
+                headers: { Accept: 'application/json' }
+            });
+            if (!res.ok) throw new Error(`Archive.org search returned HTTP ${res.status}`);
+            const json = await res.json();
+            return Array.isArray(json?.response?.docs) ? json.response.docs : [];
+        }
+
         async function iaLoadItem() {
             const rawUrl = document.getElementById('iaItemUrl').value.trim();
             const id = iaParseIdentifier(rawUrl);
@@ -1662,12 +1751,40 @@
                 if (!res.ok) throw new Error(`Archive.org returned HTTP ${res.status}`);
                 const data = await res.json();
                 if (data.error) throw new Error(data.error);
-                if (!Array.isArray(data.files)) throw new Error('Metadata response did not contain a file list.');
 
+                const mediaType = String(data.metadata?.mediatype || '').toLowerCase();
+                const rawFiles = Array.isArray(data.files)
+                    ? data.files.filter(f => f && typeof f.name === 'string' && f.name.trim().length > 0)
+                    : [];
+                const convertibleFiles = rawFiles.filter(f => {
+                    const ext = iaExtOf(f.name);
+                    return ext === 'pdf' || ext === 'cbz';
+                });
+
+                if (mediaType === 'collection' || (convertibleFiles.length === 0 && rawFiles.every(f => f.name.endsWith('.xml') || f.name.endsWith('.json') || f.name.endsWith('.jpg') || f.name.endsWith('.sqlite')))) {
+                    iaSetStats(`"${data.metadata?.title || id}" is a collection — loading issues inside it...`);
+                    const docs = await iaFetchCollectionItems(id);
+                    iaState.mode = 'collection';
+                    iaState.identifier = id;
+                    iaState.files = [];
+                    iaState.collectionItems = docs;
+                    iaState.selected.clear();
+
+                    document.getElementById('iaItemTitle').textContent = `${data.metadata?.title || id} (Collection)`;
+                    document.getElementById('iaItemId').textContent = `(${id})`;
+                    iaRenderCollectionItems();
+                    addLog(`Loaded Archive.org collection "${data.metadata?.title || id}" (${docs.length} issue(s)).`, 'success');
+                    return;
+                }
+
+                if (!rawFiles.length) {
+                    throw new Error('Metadata response did not contain any files for this item.');
+                }
+
+                iaState.mode = 'item';
                 iaState.identifier = id;
-                iaState.files = data.files
-                    .filter(f => f && typeof f.name === 'string' && f.name.trim().length > 0)
-                    .map(f => Object.assign({}, f));
+                iaState.collectionItems = [];
+                iaState.files = rawFiles.map(f => Object.assign({}, f));
                 iaState.selected.clear();
 
                 document.getElementById('iaItemTitle').textContent = data.metadata?.title || id;
@@ -1694,7 +1811,7 @@
 
         async function iaBatchConvertSelected() {
             const batchBtn = document.getElementById('iaBatchConvertBtn');
-            if (isProcessing || batchBtn.disabled) return;
+            if (isProcessing || batchBtn.disabled || iaState.mode !== 'item') return;
 
             const seenNames = new Set();
             const chosen = iaState.files.filter(f => {
@@ -1955,10 +2072,12 @@
             iaUpdateSelectionUi();
         });
         document.getElementById('iaSelectVisibleBtn').addEventListener('click', () => {
+            if (iaState.mode !== 'item') return;
             iaFilteredFiles().forEach(f => iaState.selected.add(f.name));
             iaUpdateSelectionUi();
         });
         document.getElementById('iaSelectAllBtn').addEventListener('click', () => {
+            if (iaState.mode !== 'item') return;
             iaState.files
                 .filter(f => document.getElementById('iaIncludeHidden').checked || !iaIsAuxiliary(f))
                 .forEach(f => iaState.selected.add(f.name));
