@@ -3,12 +3,12 @@
   "title": "Computer_Shopper_Jan_1989_Vol_9_Num_1_Atari_Articles_text",
   "display_title": "Computer Shopper Jan 1989 Vol 9 Num 1 Atari Articles text",
   "source_url": "https://archive.org/download/computer-shopper-jan-1989-vol-9-num-1-atari-articles/Computer_Shopper_Jan_1989_Vol_9_Num_1_Atari_Articles_text.pdf",
-  "format": "auto",
-  "stage": "downloading",
+  "format": "pdf",
+  "stage": "rendering",
   "status": "in_progress",
-  "message": "Downloading source archive...",
-  "percent": 5,
-  "current_page": 0,
-  "total_pages": 0,
-  "updated_at": "2026-12-02T11:24:00.281883+00:00"
+  "message": "Rendering page 1 of 24",
+  "percent": 14,
+  "current_page": 1,
+  "total_pages": 24,
+  "updated_at": "2026-12-02T11:24:04.448938+00:00"
 }
