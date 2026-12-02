@@ -1,17 +1,17 @@
 {
   "d4da5f5abbeb130ed0f86d2d31786dbe": {
     "id": "d4da5f5abbeb130ed0f86d2d31786dbe",
-    "title": "ComputerShopper December2001",
+    "title": "ComputerShopper_December2001",
     "display_title": "ComputerShopper December2001",
     "source_url": "https://archive.org/download/ComputerShopper_2001-12/ComputerShopper_December2001.pdf",
     "format": "pdf",
-    "stage": "queued",
+    "stage": "downloading",
     "status": "in_progress",
-    "message": "Queued \u2014 preparing runner environment...",
-    "percent": 2,
+    "message": "Downloading source archive...",
+    "percent": 5,
     "current_page": 0,
     "total_pages": 0,
-    "updated_at": "2026-12-02T09:38:13.079834+00:00"
+    "updated_at": "2026-12-02T09:38:34.727766+00:00"
   },
   "a4f388c7dea6773ae49bfa6d4da94085": {
     "id": "a4f388c7dea6773ae49bfa6d4da94085",
