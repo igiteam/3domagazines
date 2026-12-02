@@ -21,23 +21,60 @@
         }
         .container { max-width: 1400px; margin: 0 auto; padding: 20px; width: 100%; }
 
-        /* Top Nav */
+        /* Top Nav with Mode Switcher */
         .topbar {
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 12px;
             margin-bottom: 20px;
-            padding: 14px 20px;
+            padding: 12px 18px;
             background: rgba(0,0,0,0.3);
             border-radius: 16px;
             border: 1px solid rgba(255,255,255,0.08);
             flex-wrap: wrap;
         }
-        .topbar-title {
-            font-size: 20px;
+        .mode-switch {
+            display: inline-grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 5px;
+            padding: 4px;
+            border-radius: 13px;
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+        .mode-btn {
+            padding: 8px 14px;
+            border-radius: 10px;
+            border: none;
+            background: transparent;
+            color: #cbd5e1;
+            font-size: 13.5px;
             font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            min-height: 38px;
+            white-space: nowrap;
+        }
+        .mode-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: #fff;
+            box-shadow: 0 4px 14px rgba(102, 126, 234, 0.35);
+        }
+        .mode-btn:not(.active):hover {
+            background: rgba(255, 255, 255, 0.07);
+            color: #fff;
+        }
+        .mode-panel {
+            display: none;
+        }
+        .mode-panel.active {
+            display: block;
+            animation: fadeIn 0.25s ease;
         }
         .nav-links {
             display: flex;
@@ -59,59 +96,6 @@
         .back-link:hover {
             background: rgba(102, 126, 234, 0.28);
             color: #fff;
-        }
-
-        /* Mode Switcher */
-        .mode-switcher-wrap {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            margin-bottom: 20px;
-            flex-wrap: wrap;
-        }
-        .mode-switch {
-            display: inline-grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 6px;
-            padding: 6px;
-            border-radius: 16px;
-            background: rgba(0, 0, 0, 0.35);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            width: 100%;
-            max-width: 480px;
-        }
-        .mode-btn {
-            padding: 11px 16px;
-            border-radius: 12px;
-            border: none;
-            background: transparent;
-            color: #cbd5e1;
-            font-size: 14px;
-            font-weight: 700;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            min-height: 44px;
-        }
-        .mode-btn.active {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: #fff;
-            box-shadow: 0 6px 18px rgba(102, 126, 234, 0.35);
-        }
-        .mode-btn:not(.active):hover {
-            background: rgba(255, 255, 255, 0.07);
-            color: #fff;
-        }
-        .mode-panel {
-            display: none;
-        }
-        .mode-panel.active {
-            display: block;
-            animation: fadeIn 0.25s ease;
         }
 
         /* Main Card */
@@ -624,12 +608,11 @@
         /* iPhone SE (375px) & small phones */
         @media (max-width: 480px) {
             .container { padding: 10px; }
-            .topbar { padding: 12px; gap: 10px; border-radius: 14px; }
-            .topbar-title { font-size: 17px; width: 100%; }
+            .topbar { padding: 10px 12px; gap: 8px; border-radius: 14px; }
+            .mode-switch { width: 100%; }
+            .mode-btn { padding: 8px 8px; font-size: 12.5px; gap: 5px; }
             .nav-links { width: 100%; gap: 8px; }
             .back-link { flex: 1 1 auto; text-align: center; padding: 8px 10px; font-size: 13px; }
-            .mode-switch { max-width: 100%; }
-            .mode-btn { padding: 10px 8px; font-size: 12.5px; gap: 5px; }
             .card { padding: 16px 14px; border-radius: 16px; }
             .card h2 { font-size: 18px; margin-bottom: 14px; }
             .btn-group .btn, .ia-bar .btn { width: 100%; }
@@ -641,15 +624,6 @@
 <body>
     <div class="container">
         <div class="topbar">
-            <div class="topbar-title">📖 PDF &amp; CBZ to FlipBook</div>
-            <div class="nav-links">
-                <a href="./inprogress.html" class="back-link">⏳ In Progress</a>
-                <a href="./" class="back-link">← Bookshelf</a>
-            </div>
-        </div>
-
-        <!-- Source Mode Switcher -->
-        <div class="mode-switcher-wrap">
             <div class="mode-switch" role="tablist" aria-label="Choose source input mode">
                 <button type="button" class="mode-btn active" id="switchDirectBtn" role="tab" aria-selected="true" aria-controls="panelDirect">
                     📄 PDF / CBZ
@@ -657,6 +631,10 @@
                 <button type="button" class="mode-btn" id="switchArchiveBtn" role="tab" aria-selected="false" aria-controls="panelArchive">
                     🌐 Archive.org
                 </button>
+            </div>
+            <div class="nav-links">
+                <a href="./inprogress.html" class="back-link">⏳ In Progress</a>
+                <a href="./" class="back-link">← Bookshelf</a>
             </div>
         </div>
 
@@ -1614,7 +1592,7 @@
             }
             updateConvertButtonState();
             updateFormatBadge();
-            switchSourceMode('direct');
+            switchSourceMode('direct', true);
             addLog(`Loaded Archive.org file into form: ${file.name}`, 'info');
         }
 
@@ -1717,9 +1695,9 @@
         }
 
         async function iaScrapeDocsIntoList(docs, headingTitle, headingSub, folderSlug, labelPrefix) {
-            const list = docs.filter(d => d && d.identifier).slice(0, 25);
+            const list = docs.filter(d => d && d.identifier);
             const collected = [];
-            const concurrency = 5;
+            const concurrency = 6;
             let index = 0;
 
             async function worker() {
@@ -1761,7 +1739,7 @@
             iaUpdateSelectionUi();
         }
 
-        async function iaFetchCollectionDocs(collectionId) {
+        async function iaFetchCollectionDocs(collectionId, maxRows = 500) {
             const queries = [
                 `collection:${collectionId} AND (format:PDF OR format:CBZ)`,
                 `collection:${collectionId}`
@@ -1775,7 +1753,7 @@
                 params.append('fl[]', 'date');
                 params.append('fl[]', 'mediatype');
                 params.append('sort[]', 'date desc');
-                params.set('rows', '25');
+                params.set('rows', String(maxRows));
                 params.set('page', '1');
                 params.set('output', 'json');
 
@@ -1793,14 +1771,13 @@
             return [];
         }
 
-        async function iaSearchCatalog(rawQuery, formatFilter = '', rows = 25) {
+        async function iaSearchCatalog(rawQuery, formatFilter = '', rows = 500) {
             const queryText = String(rawQuery || '').trim();
             if (!queryText) {
                 iaSetStats('Error: Enter a search query (for example: computer shopper 1986).', true);
                 return;
             }
 
-            // If a full Archive.org URL was pasted into the search box, route it to iaLoadItem()
             const parsedUrlId = /^https?:\/\//i.test(queryText) ? iaParseIdentifier(queryText) : '';
             if (parsedUrlId) {
                 document.getElementById('iaItemUrl').value = queryText;
@@ -1831,7 +1808,7 @@
                 params.append('fl[]', 'date');
                 params.append('fl[]', 'mediatype');
                 params.append('sort[]', 'downloads desc');
-                params.set('rows', String(Math.max(1, Math.min(Number(rows) || 25, 50))));
+                params.set('rows', String(Math.max(1, Math.min(Number(rows) || 500, 1000))));
                 params.set('page', '1');
                 params.set('output', 'json');
 
