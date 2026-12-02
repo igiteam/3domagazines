@@ -1,19 +1,16 @@
 {
-  "d85e5a02ad7351f55607c7ae3c986d3c": {
-    "id": "d85e5a02ad7351f55607c7ae3c986d3c",
-    "title": "Computer_Shopper_Jul_89_Vol_9_No_7_Atari_Articles_text",
-    "display_title": "Computer Shopper Jul 89 Vol 9 No 7 Atari Articles text",
-    "source_url": "https://dn760102.eu.archive.org/0/items/computer-shopper-jul-89-vol-9-no-7-atari-articles/Computer_Shopper_Jul_89_Vol_9_No_7_Atari_Articles_text.pdf",
-    "format": "pdf",
-    "stage": "uploading",
+  "bee89f8fed4716ba10a68c09f5955dca": {
+    "id": "bee89f8fed4716ba10a68c09f5955dca",
+    "title": "Computer_Shopper_Jul_89_Vol_9_No_7_Atari_Articles_text.pdf",
+    "display_title": "Computer_Shopper_Jul_89_Vol_9_No_7_Atari_Articles_text.pdf",
+    "source_url": "https://archive.org/download/computer-shopper-jul-89-vol-9-no-7-atari-articles/Computer_Shopper_Jul_89_Vol_9_No_7_Atari_Articles_text.pdf",
+    "format": "auto",
+    "stage": "queued",
     "status": "in_progress",
-    "message": "Uploading flipbook_d85e5a02ad7351f55607c7ae3c986d3c.zip (34.4 MB) to GitHub Release...",
-    "percent": 88,
-    "current_page": 14,
-    "total_pages": 14,
-    "updated_at": "2026-12-02T11:44:41.361679+00:00",
-    "zip_size_mb": 34.4,
-    "release_tag": "flipbook-computer-shopper-jul-89-vol-9-no-7-atari-articles-text-d85e5a02ad",
-    "raw_dir": "raw_flipbooks/Computer_Shopper_Jul_89_Vol_9_No_7_Atari_Articles_text"
+    "message": "Queued \u2014 preparing runner environment...",
+    "percent": 2,
+    "current_page": 0,
+    "total_pages": 0,
+    "updated_at": "2026-12-02T12:06:49.076453+00:00"
   }
 }
