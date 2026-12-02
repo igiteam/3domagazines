@@ -430,6 +430,7 @@ def create_meta_og_image(
 ) -> str | None:
     """Generate 1200x630 OG card (blurred bg + clear page 1 + title + page count) into flipbookfavs/{cache_key}_og.png."""
     if not first_page_png.exists():
+        print(f"OG meta image skipped: missing {first_page_png}", flush=True)
         return None
     favs_dir.mkdir(parents=True, exist_ok=True)
     out_file = favs_dir / f"{cache_key}_og.png"
@@ -483,9 +484,33 @@ def create_meta_og_image(
         draw.text((width // 2, meta_y), meta_text, fill=(221, 221, 221, 255), font=font_meta, anchor="mt")
 
         canvas.convert("RGB").save(out_file, format="PNG", optimize=True)
+        print(f"Generated OG meta image: {out_file.as_posix()}", flush=True)
         return str(out_file.as_posix())
     except Exception as exc:
-        print(f"OG meta image generation skipped ({exc})", flush=True)
+        print(f"OG meta image Pillow path failed ({exc}), trying ImageMagick fallback...", flush=True)
+        if shutil.which("convert"):
+            try:
+                subprocess.run(
+                    [
+                        "convert",
+                        str(first_page_png),
+                        "-resize",
+                        "1200x630",
+                        "-background",
+                        "#1a1a2e",
+                        "-gravity",
+                        "center",
+                        "-extent",
+                        "1200x630",
+                        str(out_file),
+                    ],
+                    check=True,
+                )
+                if out_file.exists():
+                    print(f"Generated fallback OG meta image: {out_file.as_posix()}", flush=True)
+                    return str(out_file.as_posix())
+            except Exception as im_exc:
+                print(f"OG meta image ImageMagick fallback failed ({im_exc})", flush=True)
         return None
 
 
