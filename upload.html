@@ -10,13 +10,16 @@
     <title>PDF &amp; CBZ to FlipBook - Convert PDF or CBZ to Interactive Flipbook</title>
     <style>
         *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+        html { overflow-x: hidden; }
         body {
             background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
             color: #e0e0e0;
             min-height: 100vh;
+            overflow-x: hidden;
+            -webkit-text-size-adjust: 100%;
         }
-        .container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+        .container { max-width: 1400px; margin: 0 auto; padding: 20px; width: 100%; }
 
         /* Top Nav */
         .topbar {
@@ -51,10 +54,64 @@
             border-radius: 10px;
             background: rgba(102, 126, 234, 0.16);
             border: 1px solid rgba(102, 126, 234, 0.35);
+            white-space: nowrap;
         }
         .back-link:hover {
             background: rgba(102, 126, 234, 0.28);
             color: #fff;
+        }
+
+        /* Mode Switcher */
+        .mode-switcher-wrap {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .mode-switch {
+            display: inline-grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            padding: 6px;
+            border-radius: 16px;
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            width: 100%;
+            max-width: 480px;
+        }
+        .mode-btn {
+            padding: 11px 16px;
+            border-radius: 12px;
+            border: none;
+            background: transparent;
+            color: #cbd5e1;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 44px;
+        }
+        .mode-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            box-shadow: 0 6px 18px rgba(102, 126, 234, 0.35);
+        }
+        .mode-btn:not(.active):hover {
+            background: rgba(255, 255, 255, 0.07);
+            color: #fff;
+        }
+        .mode-panel {
+            display: none;
+        }
+        .mode-panel.active {
+            display: block;
+            animation: fadeIn 0.25s ease;
         }
 
         /* Main Card */
@@ -63,7 +120,7 @@
             backdrop-filter: blur(10px);
             border-radius: 24px;
             padding: 30px;
-            margin-bottom: 30px;
+            margin-bottom: 24px;
             border: 1px solid rgba(255,255,255,0.1);
             box-shadow: 0 20px 40px rgba(0,0,0,0.3);
         }
@@ -86,7 +143,7 @@
         .drop-zone {
             border: 3px dashed rgba(102, 126, 234, 0.5);
             border-radius: 20px;
-            padding: 60px 40px;
+            padding: 50px 32px;
             text-align: center;
             cursor: pointer;
             transition: all 0.3s ease;
@@ -97,9 +154,9 @@
             background: rgba(102, 126, 234, 0.1);
             transform: scale(1.01);
         }
-        .drop-zone .icon { font-size: 64px; margin-bottom: 20px; }
-        .drop-zone h3 { font-size: 24px; margin-bottom: 10px; }
-        .drop-zone p { color: #888; }
+        .drop-zone .icon { font-size: 56px; margin-bottom: 16px; }
+        .drop-zone h3 { font-size: 22px; margin-bottom: 8px; }
+        .drop-zone p { color: #888; font-size: 14px; }
 
         /* URL & Title Input Section */
         .url-section {
@@ -130,13 +187,14 @@
         }
         .url-input, .format-select, .ia-input, .ia-select, .ia-textarea {
             width: 100%;
-            padding: 14px 16px;
+            min-width: 0;
+            padding: 13px 15px;
             border-radius: 12px;
             border: 1px solid rgba(255,255,255,0.2);
             background: rgba(0,0,0,0.3);
             color: white;
-            font-size: 14px;
-            transition: all 0.3s ease;
+            font-size: 16px;
+            transition: all 0.2s ease;
             margin-bottom: 12px;
         }
         .url-input:focus, .format-select:focus, .ia-input:focus, .ia-select:focus, .ia-textarea:focus {
@@ -144,8 +202,8 @@
             border-color: #667eea;
             background: rgba(0,0,0,0.5);
         }
-        .url-input::placeholder, .ia-input::placeholder, .ia-textarea::placeholder { color: #666; }
-        .url-hint { font-size: 12px; color: #888; margin-top: 4px; }
+        .url-input::placeholder, .ia-input::placeholder, .ia-textarea::placeholder { color: #64748b; }
+        .url-hint { font-size: 12px; color: #94a3b8; margin-top: 4px; }
 
         .format-badge {
             display: inline-block;
@@ -172,9 +230,9 @@
         .file-size { color: #888; font-size: 12px; margin-top: 5px; }
 
         /* Buttons */
-        .btn-group { display: flex; gap: 15px; margin-top: 20px; flex-wrap: wrap; }
+        .btn-group { display: flex; gap: 12px; margin-top: 18px; flex-wrap: wrap; }
         .btn {
-            padding: 12px 24px;
+            padding: 12px 20px;
             border-radius: 12px;
             font-size: 15px;
             font-weight: 600;
@@ -183,13 +241,16 @@
             transition: all 0.2s ease;
             display: inline-flex;
             align-items: center;
+            justify-content: center;
             gap: 8px;
             text-decoration: none;
+            min-height: 44px;
         }
         .btn-sm {
-            padding: 8px 14px;
+            padding: 8px 12px;
             font-size: 13px;
             border-radius: 9px;
+            min-height: 36px;
         }
         .btn-primary {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
@@ -229,24 +290,24 @@
             margin-bottom: 16px;
         }
         .ia-bar .ia-input {
-            flex: 1 1 380px;
-            min-width: 220px;
+            flex: 1 1 320px;
+            min-width: 0;
             margin-bottom: 0;
         }
         .ia-filters {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
             gap: 12px;
             margin-bottom: 12px;
         }
         .ia-filters .ia-input, .ia-filters .ia-select {
             margin-bottom: 0;
             padding: 10px 12px;
-            font-size: 13px;
+            font-size: 16px;
         }
         .ia-options-row {
             display: flex;
-            gap: 16px;
+            gap: 14px;
             align-items: center;
             flex-wrap: wrap;
             margin-bottom: 12px;
@@ -258,6 +319,7 @@
             gap: 6px;
             cursor: pointer;
             color: #cbd5e1;
+            min-height: 32px;
         }
         .ia-pill {
             display: inline-flex;
@@ -290,7 +352,7 @@
         .ia-file-list {
             border: 1px solid rgba(255,255,255,0.12);
             border-radius: 14px;
-            max-height: 360px;
+            max-height: 380px;
             overflow-y: auto;
             background: rgba(0,0,0,0.3);
         }
@@ -325,7 +387,7 @@
         .ia-script-box.show { display: block; }
         .ia-textarea {
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-            font-size: 12px;
+            font-size: 13px;
             min-height: 150px;
             resize: vertical;
         }
@@ -408,10 +470,12 @@
         .active-job-title {
             font-weight: 600;
             color: #fff;
+            overflow-wrap: anywhere;
         }
         .active-job-sub {
             color: #94a3b8;
             font-size: 12px;
+            overflow-wrap: anywhere;
         }
 
         /* Logs */
@@ -429,6 +493,7 @@
             padding: 4px 0;
             border-bottom: 1px solid rgba(255,255,255,0.05);
             font-family: monospace;
+            overflow-wrap: anywhere;
         }
         .log-info { color: #667eea; }
         .log-success { color: #10b981; }
@@ -438,18 +503,19 @@
         /* Result */
         .result-area { margin-top: 20px; display: none; }
         .result-area.show { display: block; animation: fadeIn 0.3s; }
-        .result-links { display: flex; gap: 15px; flex-wrap: wrap; }
+        .result-links { display: flex; gap: 12px; flex-wrap: wrap; }
         .result-link {
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            padding: 12px 24px;
+            padding: 12px 20px;
             background: rgba(16, 185, 129, 0.1);
             border: 1px solid rgba(16, 185, 129, 0.3);
             border-radius: 12px;
             text-decoration: none;
             color: #10b981;
             transition: all 0.2s;
+            min-height: 44px;
         }
         .result-link:hover {
             background: rgba(16, 185, 129, 0.2);
@@ -457,25 +523,25 @@
         }
 
         /* TABLE VIEW for History */
-        .table-wrapper { overflow-x: auto; margin-top: 20px; }
+        .table-wrapper { overflow-x: auto; margin-top: 12px; -webkit-overflow-scrolling: touch; }
         .data-table { width: 100%; border-collapse: collapse; font-size: 14px; }
         .data-table th {
             text-align: left;
-            padding: 16px 12px;
+            padding: 14px 10px;
             background: rgba(0,0,0,0.4);
             color: #667eea;
             border-bottom: 2px solid rgba(102,126,234,0.3);
         }
         .data-table td {
-            padding: 16px 12px;
+            padding: 14px 10px;
             border-bottom: 1px solid rgba(255,255,255,0.08);
             vertical-align: middle;
         }
         .data-table tr:hover { background: rgba(102,126,234,0.1); }
-        .thumbnail-cell { width: 70px; text-align: center; }
+        .thumbnail-cell { width: 64px; text-align: center; }
         .thumbnail-img {
-            width: 50px;
-            height: 50px;
+            width: 48px;
+            height: 48px;
             object-fit: cover;
             border-radius: 8px;
         }
@@ -483,31 +549,32 @@
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            padding: 6px 12px;
+            padding: 6px 10px;
             border-radius: 8px;
             text-decoration: none;
+            white-space: nowrap;
         }
         .link-cell a { color: #10b981; background: rgba(16,185,129,0.1); }
         .link-cell a:hover { background: rgba(16,185,129,0.2); }
         .zip-cell a { color: #667eea; background: rgba(102,126,234,0.1); }
         .zip-cell a:hover { background: rgba(102,126,234,0.2); }
         .timestamp { font-size: 11px; color: #888; white-space: nowrap; }
-        .empty-row td { text-align: center; padding: 60px; color: #888; }
+        .empty-row td { text-align: center; padding: 40px 16px; color: #888; }
 
         /* API Section */
         .api-section {
             background: #0d1117;
             border-radius: 12px;
-            padding: 20px;
-            margin-top: 20px;
+            padding: 16px;
+            margin-top: 14px;
         }
         .code-block {
             background: #1a1a2e;
             border-radius: 8px;
-            padding: 15px;
+            padding: 12px;
             overflow-x: auto;
             font-family: monospace;
-            font-size: 13px;
+            font-size: 12px;
             margin: 10px 0;
             white-space: pre-wrap;
             word-break: break-all;
@@ -516,29 +583,50 @@
         /* Footer */
         .footer {
             text-align: center;
-            padding: 30px;
+            padding: 24px 12px;
             color: #888;
-            font-size: 14px;
+            font-size: 13px;
             border-top: 1px solid rgba(255,255,255,0.1);
-            margin-top: 30px;
+            margin-top: 24px;
+            line-height: 1.7;
         }
         .footer a { color: #667eea; text-decoration: none; cursor: pointer; }
         .footer a:hover { text-decoration: underline; }
 
         @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(10px); }
+            from { opacity: 0; transform: translateY(8px); }
             to { opacity: 1; transform: translateY(0); }
         }
 
         @media (max-width: 768px) {
             .container { padding: 12px; }
-            .drop-zone { padding: 30px 20px; }
-            .btn { padding: 10px 18px; font-size: 14px; }
+            .card { padding: 20px 16px; border-radius: 18px; margin-bottom: 18px; }
+            .card h2 { font-size: 20px; }
+            .drop-zone { padding: 28px 16px; border-radius: 16px; }
+            .drop-zone .icon { font-size: 44px; margin-bottom: 12px; }
+            .drop-zone h3 { font-size: 18px; }
+            .btn { padding: 10px 16px; font-size: 14px; }
             .data-table { font-size: 12px; }
-            .thumbnail-cell { width: 50px; }
-            .thumbnail-img { width: 35px; height: 35px; }
-            .ia-file-row { grid-template-columns: 22px minmax(0, 1fr); }
+            .thumbnail-cell { width: 46px; }
+            .thumbnail-img { width: 36px; height: 36px; }
+            .ia-file-row { grid-template-columns: 22px minmax(0, 1fr); gap: 8px; padding: 10px 12px; }
             .ia-file-meta, .ia-file-action { grid-column: 2; justify-self: start; }
+        }
+
+        /* iPhone SE (375px) & small phones */
+        @media (max-width: 480px) {
+            .container { padding: 10px; }
+            .topbar { padding: 12px; gap: 10px; border-radius: 14px; }
+            .topbar-title { font-size: 17px; width: 100%; }
+            .nav-links { width: 100%; gap: 8px; }
+            .back-link { flex: 1 1 auto; text-align: center; padding: 8px 10px; font-size: 13px; }
+            .mode-switch { max-width: 100%; }
+            .mode-btn { padding: 10px 8px; font-size: 12.5px; gap: 5px; }
+            .card { padding: 16px 14px; border-radius: 16px; }
+            .card h2 { font-size: 18px; margin-bottom: 14px; }
+            .btn-group .btn, .ia-bar .btn { width: 100%; }
+            .ia-meta-bar .btn-group .btn-sm { width: auto; flex: 1 1 auto; }
+            .result-links .result-link { width: 100%; justify-content: center; }
         }
     </style>
 </head>
@@ -548,53 +636,157 @@
             <div class="topbar-title">📖 PDF &amp; CBZ to FlipBook</div>
             <div class="nav-links">
                 <a href="./inprogress.html" class="back-link">⏳ In Progress</a>
-                <a href="./" class="back-link">← Back to Bookshelf</a>
+                <a href="./" class="back-link">← Bookshelf</a>
             </div>
         </div>
 
+        <!-- Source Mode Switcher -->
+        <div class="mode-switcher-wrap">
+            <div class="mode-switch" role="tablist" aria-label="Choose source input mode">
+                <button type="button" class="mode-btn active" id="switchDirectBtn" role="tab" aria-selected="true" aria-controls="panelDirect">
+                    📄 PDF / CBZ
+                </button>
+                <button type="button" class="mode-btn" id="switchArchiveBtn" role="tab" aria-selected="false" aria-controls="panelArchive">
+                    🌐 Archive.org
+                </button>
+            </div>
+        </div>
+
+        <!-- Panel 1: Direct PDF / CBZ -->
+        <div class="mode-panel active" id="panelDirect" role="tabpanel" aria-labelledby="switchDirectBtn">
+            <div class="card">
+                <h2>📄 Convert PDF or CBZ</h2>
+
+                <!-- Drop Zone for File Selection -->
+                <div class="drop-zone" id="dropZone">
+                    <div class="icon">📖</div>
+                    <h3>Drag &amp; Drop PDF or CBZ Here</h3>
+                    <p>or tap to pick a .pdf or .cbz file to fill the title and format</p>
+                    <p style="font-size: 12px; margin-top: 8px;">Enter a public URL below to build your flipbook</p>
+                </div>
+
+                <div class="file-info" id="fileInfo">
+                    <div class="file-name" id="fileName"></div>
+                    <div class="file-size" id="fileSize"></div>
+                </div>
+
+                <!-- SOURCE URL & DETAILS -->
+                <div class="divider">
+                    <span>SOURCE URL &amp; DETAILS</span>
+                </div>
+
+                <div class="url-section">
+                    <label class="field-label" for="sourceUrlInput">Public PDF or CBZ URL *</label>
+                    <input type="url" id="sourceUrlInput" class="url-input" placeholder="https://example.com/magazine.pdf or comic.cbz">
+
+                    <label class="field-label" for="formatSelect">Source Format <span id="detectedFormatBadge" class="format-badge">AUTO</span></label>
+                    <select id="formatSelect" class="format-select">
+                        <option value="auto" selected>Auto-detect from URL or file</option>
+                        <option value="pdf">PDF (.pdf)</option>
+                        <option value="cbz">CBZ Comic Archive (.cbz)</option>
+                    </select>
+
+                    <label class="field-label" for="titleInput">Custom Title (optional)</label>
+                    <input type="text" id="titleInput" class="url-input" placeholder="Leave blank to use filename">
+
+                    <div class="url-hint">Supports public .pdf and .cbz links. Larger books can take several minutes to process.</div>
+                </div>
+
+                <div class="btn-group">
+                    <button class="btn btn-primary" id="convertBtn" disabled>🔄 Convert to FlipBook</button>
+                    <a href="./inprogress.html" class="btn btn-secondary">⏳ View In-Progress Queue</a>
+                    <button class="btn btn-secondary" id="clearLogsBtn">🗑️ Clear Logs</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Panel 2: Archive.org -->
+        <div class="mode-panel" id="panelArchive" role="tabpanel" aria-labelledby="switchArchiveBtn">
+            <div class="card">
+                <h2>🌐 Import &amp; Batch from Archive.org</h2>
+                <p class="card-subtitle">Load an Archive.org item, send a single file into the PDF/CBZ form, or batch-queue multiple files.</p>
+
+                <div class="ia-bar">
+                    <input id="iaItemUrl" type="url" class="ia-input" placeholder="https://archive.org/details/item-identifier" aria-label="Archive.org item URL">
+                    <button type="button" class="btn btn-primary" id="iaLoadBtn">Load Item</button>
+                    <button type="button" class="btn btn-success" id="iaBatchConvertBtn" disabled>⚡ Batch Convert Selected</button>
+                    <button type="button" class="btn btn-secondary" id="iaMakeScriptBtn" disabled>📜 Generate .sh</button>
+                </div>
+
+                <div class="ia-filters">
+                    <div>
+                        <label class="field-label" for="iaFilter">Extensions (comma-separated)</label>
+                        <input id="iaFilter" class="ia-input" value="" placeholder="blank = all (or pdf,cbz)">
+                    </div>
+                    <div>
+                        <label class="field-label" for="iaPreset">Quick Filter</label>
+                        <select id="iaPreset" class="ia-select">
+                            <option value="" selected>All item files</option>
+                            <option value="pdf,cbz">FlipBook formats (PDF + CBZ)</option>
+                            <option value="pdf">PDF documents</option>
+                            <option value="cbz">CBZ comics</option>
+                            <option value="zip,7z,rar">Archives</option>
+                            <option value="epub">EPUB books</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="field-label" for="iaSearch">Search Filenames</label>
+                        <input id="iaSearch" class="ia-input" placeholder="Filter by filename">
+                    </div>
+                </div>
+
+                <div class="ia-options-row">
+                    <label class="ia-check"><input type="checkbox" id="iaOriginalsOnly"> Original files only</label>
+                    <label class="ia-check"><input type="checkbox" id="iaIncludeHidden" checked> Include auxiliary / derivative files</label>
+                    <span class="ia-pill" id="iaSelectionCount">0 selected</span>
+                </div>
+
+                <div class="ia-meta-bar">
+                    <div>
+                        <strong id="iaItemTitle">No Archive.org item loaded</strong>
+                        <span class="active-job-sub" id="iaItemId" style="margin-left: 8px;"></span>
+                    </div>
+                    <div class="btn-group" style="margin-top: 0; gap: 8px;">
+                        <button type="button" class="btn btn-secondary btn-sm" id="iaSelectVisibleBtn" disabled>Select Visible</button>
+                        <button type="button" class="btn btn-secondary btn-sm" id="iaSelectAllBtn" disabled>Select All Matching</button>
+                        <button type="button" class="btn btn-secondary btn-sm" id="iaClearSelectionBtn" disabled>Clear</button>
+                    </div>
+                </div>
+
+                <div class="ia-stats" id="iaStats">Paste an Archive.org item URL above and click Load Item.</div>
+
+                <div class="ia-file-list" id="iaFileList">
+                    <div class="active-job-sub" style="padding: 14px;">Loaded Archive.org files will appear here.</div>
+                </div>
+
+                <div class="ia-script-box" id="iaScriptBox">
+                    <div class="ia-filters" style="margin-bottom: 10px;">
+                        <div>
+                            <label class="field-label" for="iaFolder">Download folder name</label>
+                            <input id="iaFolder" class="ia-input" value="archive_download">
+                        </div>
+                        <div>
+                            <label class="field-label" for="iaScriptName">Script filename</label>
+                            <input id="iaScriptName" class="ia-input" value="download_archive.sh">
+                        </div>
+                        <div>
+                            <label class="field-label" for="iaDelay">Delay between files (sec)</label>
+                            <input id="iaDelay" class="ia-input" type="number" min="0" max="60" value="1">
+                        </div>
+                    </div>
+                    <label class="field-label" for="iaScriptOutput">Generated Terminal Script Block</label>
+                    <textarea id="iaScriptOutput" class="ia-textarea" spellcheck="false" readonly></textarea>
+                    <div class="btn-group" style="margin-top: 10px;">
+                        <button type="button" class="btn btn-primary btn-sm" id="iaDownloadScriptBtn">Download .sh</button>
+                        <button type="button" class="btn btn-secondary btn-sm" id="iaCopyScriptBtn">Copy Block</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Shared Live Progress, Session Queue, Logs & Results -->
         <div class="card">
-            <h2>📄 Convert PDF or CBZ</h2>
-
-            <!-- Drop Zone for File Selection -->
-            <div class="drop-zone" id="dropZone">
-                <div class="icon">📖</div>
-                <h3>Drag &amp; Drop PDF or CBZ Here</h3>
-                <p>or click to choose a .pdf or .cbz file to fill the title and format</p>
-                <p style="font-size: 12px; margin-top: 10px;">Enter a public URL below to build your flipbook</p>
-            </div>
-
-            <div class="file-info" id="fileInfo">
-                <div class="file-name" id="fileName"></div>
-                <div class="file-size" id="fileSize"></div>
-            </div>
-
-            <!-- SOURCE URL & DETAILS -->
-            <div class="divider">
-                <span>SOURCE URL &amp; DETAILS</span>
-            </div>
-
-            <div class="url-section">
-                <label class="field-label" for="sourceUrlInput">Public PDF or CBZ URL *</label>
-                <input type="url" id="sourceUrlInput" class="url-input" placeholder="https://example.com/magazine.pdf or https://example.com/comic.cbz">
-
-                <label class="field-label" for="formatSelect">Source Format <span id="detectedFormatBadge" class="format-badge">AUTO</span></label>
-                <select id="formatSelect" class="format-select">
-                    <option value="auto" selected>Auto-detect from URL or file</option>
-                    <option value="pdf">PDF (.pdf)</option>
-                    <option value="cbz">CBZ Comic Archive (.cbz)</option>
-                </select>
-
-                <label class="field-label" for="titleInput">Custom Title (optional)</label>
-                <input type="text" id="titleInput" class="url-input" placeholder="Leave blank to use filename">
-
-                <div class="url-hint">Supports public .pdf and .cbz links. Larger books can take several minutes to process.</div>
-            </div>
-
-            <div class="btn-group">
-                <button class="btn btn-primary" id="convertBtn" disabled>🔄 Convert to FlipBook</button>
-                <a href="./inprogress.html" class="btn btn-secondary">⏳ View In-Progress Queue</a>
-                <button class="btn btn-secondary" id="clearLogsBtn">🗑️ Clear Logs</button>
-            </div>
+            <h2>📡 Live Queue &amp; Activity</h2>
 
             <div class="progress-container" id="progressContainer">
                 <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
@@ -615,93 +807,12 @@
             </div>
 
             <div class="log-area" id="logArea">
-                <div class="log-line log-info">✨ Ready! Enter a public PDF or CBZ URL to start a conversion.</div>
+                <div class="log-line log-info">✨ Ready! Choose PDF / CBZ or Archive.org above to start.</div>
             </div>
 
             <div class="result-area" id="resultArea">
                 <h3 style="margin-bottom: 15px;" id="resultHeading">🚀 Conversion Started</h3>
                 <div class="result-links" id="resultLinks"></div>
-            </div>
-        </div>
-
-        <div class="card">
-            <h2>🌐 Import &amp; Batch from Archive.org</h2>
-            <p class="card-subtitle">Load an Archive.org item, send a single file into the form above, or batch-queue multiple PDF/CBZ files.</p>
-
-            <div class="ia-bar">
-                <input id="iaItemUrl" type="url" class="ia-input" placeholder="https://archive.org/details/item-identifier" aria-label="Archive.org item URL">
-                <button type="button" class="btn btn-primary" id="iaLoadBtn">Load Item</button>
-                <button type="button" class="btn btn-success" id="iaBatchConvertBtn" disabled>⚡ Batch Convert Selected</button>
-                <button type="button" class="btn btn-secondary" id="iaMakeScriptBtn" disabled>📜 Generate .sh</button>
-            </div>
-
-            <div class="ia-filters">
-                <div>
-                    <label class="field-label" for="iaFilter">Extensions (comma-separated)</label>
-                    <input id="iaFilter" class="ia-input" value="pdf,cbz" placeholder="e.g. pdf, cbz (blank = all)">
-                </div>
-                <div>
-                    <label class="field-label" for="iaPreset">Quick Filter</label>
-                    <select id="iaPreset" class="ia-select">
-                        <option value="pdf,cbz" selected>FlipBook formats (PDF + CBZ)</option>
-                        <option value="pdf">PDF documents</option>
-                        <option value="cbz">CBZ comics</option>
-                        <option value="">All files</option>
-                        <option value="zip,7z,rar">Archives</option>
-                        <option value="epub">EPUB books</option>
-                    </select>
-                </div>
-                <div>
-                    <label class="field-label" for="iaSearch">Search Filenames</label>
-                    <input id="iaSearch" class="ia-input" placeholder="Filter by filename">
-                </div>
-            </div>
-
-            <div class="ia-options-row">
-                <label class="ia-check"><input type="checkbox" id="iaOriginalsOnly"> Original files only</label>
-                <label class="ia-check"><input type="checkbox" id="iaIncludeHidden"> Include metadata / auxiliary files</label>
-                <span class="ia-pill" id="iaSelectionCount">0 selected</span>
-            </div>
-
-            <div class="ia-meta-bar">
-                <div>
-                    <strong id="iaItemTitle">No Archive.org item loaded</strong>
-                    <span class="active-job-sub" id="iaItemId" style="margin-left: 8px;"></span>
-                </div>
-                <div class="btn-group" style="margin-top: 0; gap: 8px;">
-                    <button type="button" class="btn btn-secondary btn-sm" id="iaSelectVisibleBtn" disabled>Select Visible</button>
-                    <button type="button" class="btn btn-secondary btn-sm" id="iaSelectAllBtn" disabled>Select All Matching</button>
-                    <button type="button" class="btn btn-secondary btn-sm" id="iaClearSelectionBtn" disabled>Clear</button>
-                </div>
-            </div>
-
-            <div class="ia-stats" id="iaStats">Paste an Archive.org item URL above and click Load Item.</div>
-
-            <div class="ia-file-list" id="iaFileList">
-                <div class="active-job-sub" style="padding: 14px;">Loaded Archive.org files will appear here.</div>
-            </div>
-
-            <div class="ia-script-box" id="iaScriptBox">
-                <div class="ia-filters" style="margin-bottom: 10px;">
-                    <div>
-                        <label class="field-label" for="iaFolder">Download folder name</label>
-                        <input id="iaFolder" class="ia-input" value="archive_download">
-                    </div>
-                    <div>
-                        <label class="field-label" for="iaScriptName">Script filename</label>
-                        <input id="iaScriptName" class="ia-input" value="download_archive.sh">
-                    </div>
-                    <div>
-                        <label class="field-label" for="iaDelay">Delay between files (sec)</label>
-                        <input id="iaDelay" class="ia-input" type="number" min="0" max="60" value="1">
-                    </div>
-                </div>
-                <label class="field-label" for="iaScriptOutput">Generated Terminal Script Block</label>
-                <textarea id="iaScriptOutput" class="ia-textarea" spellcheck="false" readonly></textarea>
-                <div class="btn-group" style="margin-top: 10px;">
-                    <button type="button" class="btn btn-primary btn-sm" id="iaDownloadScriptBtn">Download .sh</button>
-                    <button type="button" class="btn btn-secondary btn-sm" id="iaCopyScriptBtn">Copy Block</button>
-                </div>
             </div>
         </div>
 
@@ -742,6 +853,22 @@
     </div>
 
     <script>
+        function switchSourceMode(mode) {
+            const isArchive = mode === 'archive';
+            const directBtn = document.getElementById('switchDirectBtn');
+            const archiveBtn = document.getElementById('switchArchiveBtn');
+            const directPanel = document.getElementById('panelDirect');
+            const archivePanel = document.getElementById('panelArchive');
+
+            directBtn.classList.toggle('active', !isArchive);
+            archiveBtn.classList.toggle('active', isArchive);
+            directBtn.setAttribute('aria-selected', String(!isArchive));
+            archiveBtn.setAttribute('aria-selected', String(isArchive));
+
+            directPanel.classList.toggle('active', !isArchive);
+            archivePanel.classList.toggle('active', isArchive);
+        }
+
         function detectRepoFromLocation() {
             const override = window.FLIPBOOK_REPO || document.documentElement.dataset.repo || '';
             if (/^[^/\s]+\/[^/\s]+$/.test(override.trim())) {
@@ -1357,29 +1484,34 @@
 
         /* Archive.org Integration */
         function iaParseIdentifier(value) {
+            const trimmed = String(value || '').trim();
+            if (!trimmed) return '';
+            if (/^[A-Za-z0-9._-]+$/.test(trimmed)) {
+                return trimmed;
+            }
             let u;
-            try { u = new URL(value.trim()); } catch { return ''; }
+            try { u = new URL(trimmed); } catch { return ''; }
             if (!/(^|\.)archive\.org$/i.test(u.hostname)) return '';
             const parts = u.pathname.split('/').filter(Boolean);
-            if ((parts[0] === 'details' || parts[0] === 'download') && parts[1]) {
+            if ((parts[0] === 'details' || parts[0] === 'download' || parts[0] === 'metadata') && parts[1]) {
                 return decodeURIComponent(parts[1]);
             }
             return '';
         }
 
         function iaExtOf(name) {
-            const base = String(name || '').split('/').pop();
+            const base = String(name || '').split('?')[0].split('#')[0].split('/').pop() || '';
             const idx = base.lastIndexOf('.');
             return idx > 0 ? base.slice(idx + 1).toLowerCase() : '';
         }
 
         function iaIsAuxiliary(f) {
-            return f.source !== 'original' ||
-                f.name.startsWith('__') ||
-                f.name.startsWith('_') ||
-                f.name.endsWith('_meta.sqlite') ||
-                f.name.endsWith('_files.xml') ||
-                f.name.endsWith('_meta.xml');
+            const n = String(f.name || '');
+            return n.startsWith('__') ||
+                n.endsWith('_meta.sqlite') ||
+                n.endsWith('_files.xml') ||
+                n.endsWith('_meta.xml') ||
+                n.endsWith('_reviews.xml');
         }
 
         function iaBuildDownloadUrl(identifier, fileName) {
@@ -1409,10 +1541,11 @@
             const includeHidden = document.getElementById('iaIncludeHidden').checked;
 
             return iaState.files.filter(f => {
+                const fname = String(f.name || '');
                 if (!includeHidden && iaIsAuxiliary(f)) return false;
-                if (originalsOnly && f.source !== 'original') return false;
-                if (exts.length && !exts.includes(iaExtOf(f.name))) return false;
-                if (q && !f.name.toLowerCase().includes(q)) return false;
+                if (originalsOnly && String(f.source || '').toLowerCase() !== 'original') return false;
+                if (exts.length && !exts.includes(iaExtOf(fname))) return false;
+                if (q && !fname.toLowerCase().includes(q)) return false;
                 return true;
             });
         }
@@ -1434,8 +1567,8 @@
             }
             updateConvertButtonState();
             updateFormatBadge();
+            switchSourceMode('direct');
             addLog(`Loaded Archive.org file into form: ${file.name}`, 'info');
-            document.getElementById('sourceUrlInput').scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
 
         function iaUpdateSelectionUi() {
@@ -1455,13 +1588,16 @@
             document.getElementById('iaMakeScriptBtn').disabled = iaState.selected.size === 0;
 
             iaSetStats(
-                `${iaState.files.length} total files · ${visible.length} match filters · ${visibleSelected} visible selected`
+                `${iaState.files.length} total files · ${visible.length} shown · ${visibleSelected} visible selected`
             );
 
             const listEl = document.getElementById('iaFileList');
             listEl.innerHTML = '';
             if (!visible.length) {
-                listEl.innerHTML = '<div class="active-job-sub" style="padding:14px;">No files match the current filters.</div>';
+                const hint = iaState.files.length > 0
+                    ? `Item has ${iaState.files.length} file(s), but none match the current filters. Try clearing Extensions or enabling "Include auxiliary / derivative files".`
+                    : 'No files match the current filters.';
+                listEl.innerHTML = `<div class="active-job-sub" style="padding:14px;">${escapeHtml(hint)}</div>`;
                 return;
             }
 
@@ -1485,7 +1621,8 @@
 
                 const metaSpan = document.createElement('span');
                 metaSpan.className = 'ia-file-meta';
-                metaSpan.textContent = formatFileSize(f.size) + (f.format ? ` · ${f.format}` : '');
+                const sizeText = f.size !== undefined && f.size !== null && f.size !== '' ? formatFileSize(f.size) : '';
+                metaSpan.textContent = [sizeText, f.format].filter(Boolean).join(' · ') || 'file';
 
                 const actionWrap = document.createElement('span');
                 actionWrap.className = 'ia-file-action';
@@ -1509,7 +1646,7 @@
             const rawUrl = document.getElementById('iaItemUrl').value.trim();
             const id = iaParseIdentifier(rawUrl);
             if (!id) {
-                iaSetStats('Error: Enter a valid https://archive.org/details/IDENTIFIER URL.', true);
+                iaSetStats('Error: Enter a valid https://archive.org/details/IDENTIFIER URL or identifier.', true);
                 return;
             }
 
@@ -1529,7 +1666,7 @@
 
                 iaState.identifier = id;
                 iaState.files = data.files
-                    .filter(f => f && typeof f.name === 'string')
+                    .filter(f => f && typeof f.name === 'string' && f.name.trim().length > 0)
                     .map(f => Object.assign({}, f));
                 iaState.selected.clear();
 
@@ -1540,7 +1677,7 @@
                 document.getElementById('iaSelectAllBtn').disabled = false;
                 document.getElementById('iaClearSelectionBtn').disabled = false;
 
-                iaFilteredFiles().forEach(f => {
+                iaState.files.forEach(f => {
                     const ext = iaExtOf(f.name);
                     if (ext === 'pdf' || ext === 'cbz') iaState.selected.add(f.name);
                 });
@@ -1791,6 +1928,9 @@
             input.click();
         }
 
+        document.getElementById('switchDirectBtn').addEventListener('click', () => switchSourceMode('direct'));
+        document.getElementById('switchArchiveBtn').addEventListener('click', () => switchSourceMode('archive'));
+
         const sourceUrlInput = document.getElementById('sourceUrlInput');
         sourceUrlInput.addEventListener('input', function () {
             updateConvertButtonState();
@@ -1863,6 +2003,7 @@
 
         const initialIaUrl = new URL(window.location.href).searchParams.get('ia_url');
         if (initialIaUrl) {
+            switchSourceMode('archive');
             document.getElementById('iaItemUrl').value = initialIaUrl;
             iaLoadItem();
         }
