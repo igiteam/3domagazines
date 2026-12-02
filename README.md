@@ -67,39 +67,81 @@ Free to use and modify
 
 Estimated Conversion Speed & Cost per Run
 
-Using your **21m 14s** baseline (~3 min download/ZIP/Git/upload + ~18m 14s CPU page rendering):
+# GitHub Actions Runner Speed & Cost Guide (Concurrent Page Rendering)
 
-| Machine | Est. Run Time (1-Thread Code) | Est. Run Time (Parallelized) | Billed Mins (Parallel) | Cost per Run |
-| :--- | :--- | :--- | ---: | ---: |
-| **Linux 2-core x64** (Standard) | **21m 14s** | **~13–15m** *(using both cores)* | 14–15m | **$0.00** *(free public)* / $0.09 private |
-| **Linux 4-core ARM64** | ~19–21m | **~8–9m** | 9m | **$0.07** |
-| **Linux 4-core x64** | ~19–21m | **~8–9m** | 9m | **$0.11** |
-| **Linux 8-core ARM64** | ~19–21m | **~5m 30s – 6m** | 6m | **$0.08** |
-| **Linux 8-core x64** | ~19–21m | **~5m 30s – 6m** | 6m | **$0.13** |
-| **Linux 16-core x64** | ~19–21m | **~4m – 4m 30s** | 5m | **$0.21** |
-| **Linux 32-core x64** | ~19–21m | **~3m 30s – 4m** | 4m | **$0.33** |
-| **Linux 64-core x64** | ~19–21m | **~3m – 3m 30s** | 4m | **$0.65** |
-| **Linux 96-core x64** | ~19–21m | **~3m** *(hits network/Git floor)* | 3m | **$0.76** |
+This reference explains how your flipbook conversion pipeline scales across different GitHub Actions runners when using parallel page processing (`ProcessPoolExecutor`), how many pages render simultaneously on each machine, and what each run costs.
 
 ---
 
-## 4. Raw Cost by Fixed Runtime & Machine
+## 1. How Concurrent Pages Work in Your Script
 
-*(Rounded up to whole minutes: **5m** = 5 min, **10m** = 10 min, **21m 14s** = 22 billed min, **45m** = 45 min, **60m** = 60 min)*
+Your converter uses:
 
-| Machine | 5m Run | 10m Run | 21m 14s Run (22m) | 45m Run | 60m Run |
-| :--- | ---: | ---: | ---: | ---: | ---: |
-| **Linux 2-core x64** (Standard) | $0.03 *(free public)* | $0.06 *(free public)* | $0.13 *(free public)* | $0.27 *(free public)* | $0.36 *(free public)* |
-| **Linux 4-core ARM64** | $0.04 | $0.08 | $0.18 | $0.36 | $0.48 |
-| **Linux 4-core x64** | $0.06 | $0.12 | $0.26 | $0.54 | $0.72 |
-| **Linux 8-core ARM64** | $0.07 | $0.14 | $0.31 | $0.63 | $0.84 |
-| **Linux 8-core x64** | $0.11 | $0.22 | $0.48 | $0.99 | $1.32 |
-| **Linux 16-core x64** | $0.21 | $0.42 | $0.92 | $1.89 | $2.52 |
-| **Linux 32-core x64** | $0.41 | $0.82 | $1.80 | $3.69 | $4.92 |
-| **Linux 64-core x64** | $0.81 | $1.62 | $3.56 | $7.29 | $9.72 |
-| **Linux 96-core x64** | $1.26 | $2.52 | $5.54 | $11.34 | $15.12 |
-| **Windows 2-core x64** | $0.05 *(free public)* | $0.10 *(free public)* | $0.22 *(free public)* | $0.45 *(free public)* | $0.60 *(free public)* |
-| **macOS 3/4-core** | $0.31 *(free public)* | $0.62 *(free public)* | $1.36 *(free public)* | $2.79 *(free public)* | $3.72 *(free public)* |
+```python
+max_workers = max(1, min(os.cpu_count() or 2, page_count))
+
+```
+
+* **1 CPU core = 1 page rendering at the same time:**
+* **Old sequential code:** Processed **1 page at a time** back-to-back, leaving extra CPU cores idle.
+* **New parallel code:** Opens a worker pool with **1 worker process per CPU core**. On an 8-core machine, **8 pages render simultaneously**; as soon as any worker finishes a page, it immediately picks up the next remaining page until the entire book is finished.
+
+
+* **Automatic cap on small books:** Because of `min(..., page_count)`, an 11-page PDF on a 64-core machine only spawns **11 workers** rather than 64 idle processes.
+
+---
+
+## 2. Concurrent Pages, Runtime & Cost by Machine Size
+
+*(Based on your **21m 14s** baseline on a standard 2-core runner: ~18m 14s of CPU page rendering + ~3m of fixed network/ZIP/Git work that cannot be parallelized across pages)*
+
+| Machine | Concurrent Pages at Once | How a 120-Page Book Runs | Page Rendering Time | + Fixed I/O (Download/ZIP/Git) | Total Run Time | Cost per Run |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Linux 2-core x64** *(Free Standard)* | **2 pages at once** | 60 waves of 2 pages | ~10–12m | ~3m | **~13–15m** | **$0.00** *(free public)* / $0.09 private |
+| **Linux 4-core ARM64** | **4 pages at once** | 30 waves of 4 pages | ~5–6m | ~3m | **~8–9m** | **$0.07** |
+| **Linux 4-core x64** | **4 pages at once** | 30 waves of 4 pages | ~5–6m | ~3m | **~8–9m** | **$0.11** |
+| **Linux 8-core ARM64** *(Best Sweet Spot)* | **8 pages at once** | 15 waves of 8 pages | ~2.5–3m | ~3m | **~5m 30s – 6m** | **$0.08** |
+| **Linux 8-core x64** | **8 pages at once** | 15 waves of 8 pages | ~2.5–3m | ~3m | **~5m 30s – 6m** | **$0.13** |
+| **Linux 16-core x64** | **16 pages at once** | 8 waves of 16 pages | ~1m 15s – 1m 30s | ~3m | **~4m – 4m 30s** | **$0.21** |
+| **Linux 32-core x64** | **32 pages at once** | 4 waves of 32 pages | ~40–50s | ~3m | **~3m 30s – 4m** | **$0.33** |
+| **Linux 64-core x64** | **64 pages at once** | 2 waves of 64 pages | ~20–30s | ~3m | **~3m – 3m 30s** | **$0.65** |
+| **Linux 96-core x64** | **96 pages at once** | 1–2 waves *(caps at page count)* | ~15–20s | ~3m | **~3m** | **$0.76** |
+
+---
+
+## 3. Why 64 Concurrent Pages Doesn't Make the Whole Job 64x Faster
+
+1. **The ~3-minute network & Git floor:** Even if 64 cores render all 120 pages in ~25 seconds, the runner still has to download the PDF/CBZ from Archive.org, zip all PNGs, push files to Git, and upload the release ZIP—which takes ~3 minutes on a single connection.
+2. **RAM & disk contention:** Running 64 `pdftoppm` or ImageMagick `convert` processes simultaneously reads the source PDF and writes 64 large PNGs at once, competing for memory and disk I/O.
+3. **Idle cores on short issues:** On shorter 10–20 page issues, most cores on a 32/64/96-core runner sit idle while you still pay the full per-minute rate.
+
+---
+
+## 4. Per-Minute Runner Rates & Fixed-Duration Cost Table
+
+GitHub meters Actions jobs per minute, rounded **up** to the next whole minute (for example, `21m 14s` = **22 billed minutes**). Standard runners (`ubuntu-latest`, `windows-latest`, `macos-latest`) are **$0** on public repositories; larger runners (4+ cores) are always billed per minute and require a **GitHub Team** or **Enterprise** billing account.
+
+| Machine | Rate / Min | 5m Run | 10m Run | 21m 14s Run (22m) | 45m Run | 60m Run |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Linux 2-core x64** *(Standard)* | **$0.006** | $0.03 *(free public)* | $0.06 *(free public)* | $0.13 *(free public)* | $0.27 *(free public)* | $0.36 *(free public)* |
+| **Linux 4-core ARM64** | **$0.008** | $0.04 | $0.08 | $0.18 | $0.36 | $0.48 |
+| **Linux 4-core x64** | **$0.012** | $0.06 | $0.12 | $0.26 | $0.54 | $0.72 |
+| **Linux 8-core ARM64** | **$0.014** | $0.07 | $0.14 | $0.31 | $0.63 | $0.84 |
+| **Linux 8-core x64** | **$0.022** | $0.11 | $0.22 | $0.48 | $0.99 | $1.32 |
+| **Linux 16-core x64** | **$0.042** | $0.21 | $0.42 | $0.92 | $1.89 | $2.52 |
+| **Linux 32-core x64** | **$0.082** | $0.41 | $0.82 | $1.80 | $3.69 | $4.92 |
+| **Linux 64-core x64** | **$0.162** | $0.81 | $1.62 | $3.56 | $7.29 | $9.72 |
+| **Linux 96-core x64** | **$0.252** | $1.26 | $2.52 | $5.54 | $11.34 | $15.12 |
+| **Windows 2-core x64** *(Standard)* | **$0.010** | $0.05 *(free public)* | $0.10 *(free public)* | $0.22 *(free public)* | $0.45 *(free public)* | $0.60 *(free public)* |
+| **macOS 3/4-core** *(Standard)* | **$0.062** | $0.31 *(free public)* | $0.62 *(free public)* | $1.36 *(free public)* | $2.79 *(free public)* | $3.72 *(free public)* |
+
+---
+
+## 5. Recommended Setup
+
+* **Best $0 option:** Keep `runs-on: ubuntu-latest` (2-core Linux) on your public repo with `ProcessPoolExecutor` enabled—cuts ~21m runs down to **~13–15m** at **$0 cost**.
+* **Best paid upgrade:** **Linux 8-core ARM64** (`$0.014/min`)—renders **8 pages concurrently** and finishes a 120-page book in **~5.5–6 minutes** for **~$0.08 per run**.
+
 
 
 # FlipBook Archive & Converter
