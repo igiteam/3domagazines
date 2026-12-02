@@ -287,7 +287,7 @@
             gap: 10px;
             flex-wrap: wrap;
             align-items: center;
-            margin-bottom: 16px;
+            margin-bottom: 14px;
         }
         .ia-bar .ia-input {
             flex: 1 1 320px;
@@ -353,7 +353,7 @@
         .ia-file-list {
             border: 1px solid rgba(255,255,255,0.12);
             border-radius: 14px;
-            max-height: 380px;
+            max-height: 420px;
             overflow-y: auto;
             background: rgba(0,0,0,0.3);
         }
@@ -373,6 +373,13 @@
             color: #e2e8f0;
             font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             font-size: 12.5px;
+        }
+        .ia-file-sub {
+            display: block;
+            color: #94a3b8;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-size: 11.5px;
+            margin-top: 2px;
         }
         .ia-file-meta {
             color: #94a3b8;
@@ -704,12 +711,17 @@
         <!-- Panel 2: Archive.org -->
         <div class="mode-panel" id="panelArchive" role="tabpanel" aria-labelledby="switchArchiveBtn">
             <div class="card">
-                <h2>🌐 Import &amp; Batch from Archive.org</h2>
-                <p class="card-subtitle">Paste an Archive.org item URL (or a collection URL to browse its issues), pick a file, or batch-queue multiple PDF/CBZ files.</p>
+                <h2>🌐 Search &amp; Batch Archive.org</h2>
+                <p class="card-subtitle">Search Archive.org or paste an item/collection URL to automatically scrape files into the list below.</p>
+
+                <div class="ia-bar">
+                    <input id="iaSearchQuery" type="text" class="ia-input" placeholder='Search Archive.org (e.g. "computer shopper" 1986)' aria-label="Search Archive.org catalog">
+                    <button type="button" class="btn btn-primary" id="iaSearchCatalogBtn">🔎 Search &amp; Scrape</button>
+                </div>
 
                 <div class="ia-bar">
                     <input id="iaItemUrl" type="url" class="ia-input" placeholder="https://archive.org/details/item-or-collection" aria-label="Archive.org item or collection URL">
-                    <button type="button" class="btn btn-primary" id="iaLoadBtn">Load Item</button>
+                    <button type="button" class="btn btn-secondary" id="iaLoadBtn">Load URL</button>
                     <button type="button" class="btn btn-success" id="iaBatchConvertBtn" disabled>⚡ Batch Convert Selected</button>
                     <button type="button" class="btn btn-secondary" id="iaMakeScriptBtn" disabled>📜 Generate .sh</button>
                 </div>
@@ -717,22 +729,22 @@
                 <div class="ia-filters">
                     <div>
                         <label class="field-label" for="iaFilter">Extensions (comma-separated)</label>
-                        <input id="iaFilter" class="ia-input" value="" placeholder="blank = all (or pdf,cbz)">
+                        <input id="iaFilter" class="ia-input" value="pdf,cbz" placeholder="e.g. pdf,cbz (blank = all)">
                     </div>
                     <div>
                         <label class="field-label" for="iaPreset">Quick Filter</label>
                         <select id="iaPreset" class="ia-select">
-                            <option value="" selected>All item files</option>
-                            <option value="pdf,cbz">FlipBook formats (PDF + CBZ)</option>
+                            <option value="pdf,cbz" selected>FlipBook formats (PDF + CBZ)</option>
                             <option value="pdf">PDF documents</option>
                             <option value="cbz">CBZ comics</option>
+                            <option value="">All item files</option>
                             <option value="zip,7z,rar">Archives</option>
                             <option value="epub">EPUB books</option>
                         </select>
                     </div>
                     <div>
                         <label class="field-label" for="iaSearch">Search Filenames / Items</label>
-                        <input id="iaSearch" class="ia-input" placeholder="Filter by name">
+                        <input id="iaSearch" class="ia-input" placeholder="Filter loaded files">
                     </div>
                 </div>
 
@@ -744,7 +756,7 @@
 
                 <div class="ia-meta-bar">
                     <div>
-                        <strong id="iaItemTitle">No Archive.org item loaded</strong>
+                        <strong id="iaItemTitle">No Archive.org item or search loaded</strong>
                         <span class="active-job-sub" id="iaItemId" style="margin-left: 8px;"></span>
                     </div>
                     <div class="btn-group" style="margin-top: 0; gap: 8px;">
@@ -754,10 +766,10 @@
                     </div>
                 </div>
 
-                <div class="ia-stats" id="iaStats">Paste an Archive.org item or collection URL above and click Load Item.</div>
+                <div class="ia-stats" id="iaStats">Search Archive.org or paste an item/collection URL above.</div>
 
                 <div class="ia-file-list" id="iaFileList">
-                    <div class="active-job-sub" style="padding: 14px;">Loaded Archive.org files or collection items will appear here.</div>
+                    <div class="active-job-sub" style="padding: 14px;">Scraped Archive.org files will appear here automatically.</div>
                 </div>
 
                 <div class="ia-script-box" id="iaScriptBox">
@@ -854,8 +866,28 @@
     </div>
 
     <script>
-        function switchSourceMode(mode) {
+        const ACTIVE_TAB_STORAGE_KEY = 'flipbook_upload_active_tab';
+
+        function readSavedTabMode() {
+            try {
+                const saved = window.localStorage.getItem(ACTIVE_TAB_STORAGE_KEY);
+                return saved === 'archive' ? 'archive' : 'direct';
+            } catch {
+                return 'direct';
+            }
+        }
+
+        function saveTabMode(mode) {
+            try {
+                window.localStorage.setItem(ACTIVE_TAB_STORAGE_KEY, mode === 'archive' ? 'archive' : 'direct');
+            } catch {
+                // Ignore storage quota / privacy mode errors
+            }
+        }
+
+        function switchSourceMode(mode, persist = true) {
             const isArchive = mode === 'archive';
+            const normalized = isArchive ? 'archive' : 'direct';
             const directBtn = document.getElementById('switchDirectBtn');
             const archiveBtn = document.getElementById('switchArchiveBtn');
             const directPanel = document.getElementById('panelDirect');
@@ -868,6 +900,10 @@
 
             directPanel.classList.toggle('active', !isArchive);
             archivePanel.classList.toggle('active', isArchive);
+
+            if (persist) {
+                saveTabMode(normalized);
+            }
         }
 
         function detectRepoFromLocation() {
@@ -939,15 +975,21 @@
         const queuedUrlsInSession = new Set();
 
         const iaState = {
-            mode: 'item', // 'item' | 'collection'
             identifier: '',
             files: [],
-            collectionItems: [],
             visible: [],
             selected: new Set(),
             scriptName: 'download_archive.sh',
             scriptContents: ''
         };
+
+        function iaFileKey(f) {
+            return `${f._identifier || iaState.identifier}::${f.name}`;
+        }
+
+        function iaEffectiveDownloadUrl(f) {
+            return f._downloadUrl || iaBuildDownloadUrl(f._identifier || iaState.identifier, f.name);
+        }
 
         function isDuplicateDispatch(signature, cooldownMs = DISPATCH_COOLDOWN_MS) {
             const now = Date.now();
@@ -969,12 +1011,8 @@
             }
 
             if (batchBtn) {
-                if (iaState.mode === 'collection') {
-                    batchBtn.disabled = true;
-                    return;
-                }
                 const convertibleSelectedCount = iaState.files.filter(f => {
-                    if (!iaState.selected.has(f.name)) return false;
+                    if (!iaState.selected.has(iaFileKey(f))) return false;
                     const ext = iaExtOf(f.name);
                     return ext === 'pdf' || ext === 'cbz';
                 }).length;
@@ -1489,7 +1527,7 @@
             }
         }
 
-        /* Archive.org Integration */
+        /* Archive.org Integration + JS Search + Auto-Scrape */
         function iaParseIdentifier(value) {
             const trimmed = String(value || '').trim();
             if (!trimmed) return '';
@@ -1527,9 +1565,10 @@
                 String(fileName).split('/').map(encodeURIComponent).join('/');
         }
 
-        function iaTitleFromFileName(fileName) {
+        function iaTitleFromFileName(fileName, fallbackTitle = '') {
             const base = decodeURIComponent(String(fileName || '').split('/').pop() || '');
-            return base.replace(/\.(pdf|cbz)$/i, '').replace(/[_-]+/g, ' ').trim();
+            const clean = base.replace(/\.(pdf|cbz)$/i, '').replace(/[_-]+/g, ' ').trim();
+            return clean || fallbackTitle;
         }
 
         function iaSetStats(text, isError = false) {
@@ -1549,16 +1588,17 @@
 
             return iaState.files.filter(f => {
                 const fname = String(f.name || '');
+                const itemTitle = String(f._itemTitle || '');
                 if (!includeHidden && iaIsAuxiliary(f)) return false;
                 if (originalsOnly && String(f.source || '').toLowerCase() !== 'original') return false;
                 if (exts.length && !exts.includes(iaExtOf(fname))) return false;
-                if (q && !fname.toLowerCase().includes(q)) return false;
+                if (q && !fname.toLowerCase().includes(q) && !itemTitle.toLowerCase().includes(q)) return false;
                 return true;
             });
         }
 
         function iaUseSingleFile(file) {
-            const url = iaBuildDownloadUrl(iaState.identifier, file.name);
+            const url = iaEffectiveDownloadUrl(file);
             const fmt = detectFormatFromNameOrUrl(file.name);
             const titleInput = document.getElementById('titleInput');
             const formatSelect = document.getElementById('formatSelect');
@@ -1570,7 +1610,7 @@
                 formatSelect.value = 'auto';
             }
             if (!titleInput.value.trim()) {
-                titleInput.value = iaTitleFromFileName(file.name);
+                titleInput.value = iaTitleFromFileName(file.name, file._itemTitle || '');
             }
             updateConvertButtonState();
             updateFormatBadge();
@@ -1578,75 +1618,12 @@
             addLog(`Loaded Archive.org file into form: ${file.name}`, 'info');
         }
 
-        function iaRenderCollectionItems() {
-            const q = document.getElementById('iaSearch').value.trim().toLowerCase();
-            const items = iaState.collectionItems.filter(it => {
-                if (!q) return true;
-                const label = `${it.title || ''} ${it.identifier || ''} ${it.date || ''}`.toLowerCase();
-                return label.includes(q);
-            });
-
-            document.getElementById('iaSelectionCount').textContent = `${items.length} issue(s)`;
-            document.getElementById('iaBatchConvertBtn').disabled = true;
-            document.getElementById('iaMakeScriptBtn').disabled = true;
-            document.getElementById('iaSelectVisibleBtn').disabled = true;
-            document.getElementById('iaSelectAllBtn').disabled = true;
-            document.getElementById('iaClearSelectionBtn').disabled = true;
-
-            iaSetStats(`Collection "${iaState.identifier}" · showing ${items.length} of ${iaState.collectionItems.length} issues. Tap "Open Issue" on any item to load its PDF/CBZ files.`);
-
-            const listEl = document.getElementById('iaFileList');
-            listEl.innerHTML = '';
-            if (!items.length) {
-                listEl.innerHTML = '<div class="active-job-sub" style="padding:14px;">No issues in this collection match your search filter.</div>';
-                return;
-            }
-
-            const frag = document.createDocumentFragment();
-            items.forEach(it => {
-                const row = document.createElement('div');
-                row.className = 'ia-file-row';
-
-                const iconSpan = document.createElement('span');
-                iconSpan.textContent = '📚';
-
-                const nameSpan = document.createElement('span');
-                nameSpan.className = 'ia-file-name';
-                nameSpan.textContent = it.title || it.identifier;
-
-                const metaSpan = document.createElement('span');
-                metaSpan.className = 'ia-file-meta';
-                metaSpan.textContent = [it.date ? String(it.date).slice(0, 10) : '', it.identifier].filter(Boolean).join(' · ');
-
-                const actionWrap = document.createElement('span');
-                actionWrap.className = 'ia-file-action';
-                const openBtn = document.createElement('button');
-                openBtn.type = 'button';
-                openBtn.className = 'btn btn-primary btn-sm';
-                openBtn.textContent = 'Open Issue';
-                openBtn.addEventListener('click', () => {
-                    document.getElementById('iaItemUrl').value = `https://archive.org/details/${encodeURIComponent(it.identifier)}`;
-                    iaLoadItem();
-                });
-                actionWrap.appendChild(openBtn);
-
-                row.append(iconSpan, nameSpan, metaSpan, actionWrap);
-                frag.appendChild(row);
-            });
-            listEl.appendChild(frag);
-        }
-
         function iaUpdateSelectionUi() {
-            if (iaState.mode === 'collection') {
-                iaRenderCollectionItems();
-                return;
-            }
-
             const visible = iaFilteredFiles();
             iaState.visible = visible;
-            const visibleSelected = visible.filter(f => iaState.selected.has(f.name)).length;
+            const visibleSelected = visible.filter(f => iaState.selected.has(iaFileKey(f))).length;
             const convertibleSelectedCount = iaState.files.filter(f => {
-                if (!iaState.selected.has(f.name)) return false;
+                if (!iaState.selected.has(iaFileKey(f))) return false;
                 const ext = iaExtOf(f.name);
                 return ext === 'pdf' || ext === 'cbz';
             }).length;
@@ -1658,36 +1635,43 @@
             document.getElementById('iaMakeScriptBtn').disabled = iaState.selected.size === 0;
 
             iaSetStats(
-                `${iaState.files.length} total files · ${visible.length} shown · ${visibleSelected} visible selected`
+                `${iaState.files.length} total scraped files · ${visible.length} shown · ${visibleSelected} visible selected`
             );
 
             const listEl = document.getElementById('iaFileList');
             listEl.innerHTML = '';
             if (!visible.length) {
                 const hint = iaState.files.length > 0
-                    ? `Item has ${iaState.files.length} file(s), but none match the current filters. Try clearing Extensions or enabling "Include auxiliary / derivative files".`
-                    : 'No files match the current filters.';
+                    ? `Scraped ${iaState.files.length} file(s), but none match the current filters. Try clearing Extensions or enabling "Include auxiliary / derivative files".`
+                    : 'No matching files found.';
                 listEl.innerHTML = `<div class="active-job-sub" style="padding:14px;">${escapeHtml(hint)}</div>`;
                 return;
             }
 
             const frag = document.createDocumentFragment();
             visible.forEach(f => {
+                const key = iaFileKey(f);
                 const row = document.createElement('div');
                 row.className = 'ia-file-row';
 
                 const cb = document.createElement('input');
                 cb.type = 'checkbox';
-                cb.checked = iaState.selected.has(f.name);
+                cb.checked = iaState.selected.has(key);
                 cb.addEventListener('change', () => {
-                    if (cb.checked) iaState.selected.add(f.name);
-                    else iaState.selected.delete(f.name);
+                    if (cb.checked) iaState.selected.add(key);
+                    else iaState.selected.delete(key);
                     iaUpdateSelectionUi();
                 });
 
                 const nameSpan = document.createElement('span');
                 nameSpan.className = 'ia-file-name';
                 nameSpan.textContent = f.name;
+                if (f._itemTitle && f._itemTitle !== iaState.identifier) {
+                    const sub = document.createElement('span');
+                    sub.className = 'ia-file-sub';
+                    sub.textContent = `${f._itemTitle} (${f._identifier})`;
+                    nameSpan.appendChild(sub);
+                }
 
                 const metaSpan = document.createElement('span');
                 metaSpan.className = 'ia-file-meta';
@@ -1712,14 +1696,79 @@
             listEl.appendChild(frag);
         }
 
-        async function iaFetchCollectionItems(collectionId) {
+        async function iaFetchItemFiles(identifier, itemTitle = '') {
+            const res = await fetch(`https://archive.org/metadata/${encodeURIComponent(identifier)}`, {
+                headers: { Accept: 'application/json' }
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+            if (data.error) throw new Error(data.error);
+
+            const files = Array.isArray(data.files) ? data.files : [];
+            const resolvedTitle = data.metadata?.title || itemTitle || identifier;
+
+            return files
+                .filter(f => f && typeof f.name === 'string' && f.name.trim().length > 0)
+                .map(f => Object.assign({}, f, {
+                    _identifier: identifier,
+                    _itemTitle: resolvedTitle,
+                    _downloadUrl: iaBuildDownloadUrl(identifier, f.name)
+                }));
+        }
+
+        async function iaScrapeDocsIntoList(docs, headingTitle, headingSub, folderSlug, labelPrefix) {
+            const list = docs.filter(d => d && d.identifier).slice(0, 25);
+            const collected = [];
+            const concurrency = 5;
+            let index = 0;
+
+            async function worker() {
+                while (index < list.length) {
+                    const currentIdx = index++;
+                    const doc = list[currentIdx];
+                    iaSetStats(`Scraping ${labelPrefix}: ${currentIdx + 1}/${list.length} (${doc.identifier})...`);
+                    try {
+                        const itemFiles = await iaFetchItemFiles(doc.identifier, doc.title || '');
+                        for (const f of itemFiles) {
+                            collected.push(f);
+                        }
+                    } catch {
+                        // Skip individual items that fail metadata lookup
+                    }
+                }
+            }
+
+            await Promise.all(Array.from({ length: Math.min(concurrency, list.length || 1) }, worker));
+
+            iaState.identifier = folderSlug;
+            iaState.files = collected;
+            iaState.selected.clear();
+
+            iaState.files.forEach(f => {
+                const ext = iaExtOf(f.name);
+                if (ext === 'pdf' || ext === 'cbz') {
+                    iaState.selected.add(iaFileKey(f));
+                }
+            });
+
+            document.getElementById('iaItemTitle').textContent = headingTitle;
+            document.getElementById('iaItemId').textContent = headingSub;
+            document.getElementById('iaFolder').value = `${folderSlug.replace(/[^A-Za-z0-9._-]+/g, '_')}_downloads`;
+            document.getElementById('iaSelectVisibleBtn').disabled = false;
+            document.getElementById('iaSelectAllBtn').disabled = false;
+            document.getElementById('iaClearSelectionBtn').disabled = false;
+
+            iaUpdateSelectionUi();
+        }
+
+        async function iaFetchCollectionDocs(collectionId) {
             const params = new URLSearchParams();
             params.set('q', `collection:${collectionId}`);
             params.append('fl[]', 'identifier');
             params.append('fl[]', 'title');
             params.append('fl[]', 'date');
             params.append('sort[]', 'date desc');
-            params.set('rows', '100');
+            params.set('rows', '25');
             params.set('page', '1');
             params.set('output', 'json');
 
@@ -1731,6 +1780,72 @@
             return Array.isArray(json?.response?.docs) ? json.response.docs : [];
         }
 
+        async function iaSearchCatalog(rawQuery, formatFilter = '', rows = 25) {
+            const queryText = String(rawQuery || '').trim();
+            if (!queryText) {
+                iaSetStats('Error: Enter a search query (for example: computer shopper 1986).', true);
+                return;
+            }
+
+            const searchBtn = document.getElementById('iaSearchCatalogBtn');
+            const loadBtn = document.getElementById('iaLoadBtn');
+            if (searchBtn) searchBtn.disabled = true;
+            if (loadBtn) loadBtn.disabled = true;
+            document.getElementById('iaScriptBox').classList.remove('show');
+            iaSetStats(`Searching Archive.org for "${queryText}"...`);
+
+            try {
+                const exts = String(formatFilter || '')
+                    .split(',')
+                    .map(x => x.trim().toLowerCase().replace(/^\./, ''))
+                    .filter(Boolean);
+                const fmtClause = exts.length
+                    ? ` AND (${exts.map(e => `format:${e.toUpperCase()}`).join(' OR ')})`
+                    : '';
+                const fullQuery = `(${queryText})${fmtClause}`;
+
+                const params = new URLSearchParams();
+                params.set('q', fullQuery);
+                params.append('fl[]', 'identifier');
+                params.append('fl[]', 'title');
+                params.append('fl[]', 'date');
+                params.append('sort[]', 'downloads desc');
+                params.set('rows', String(Math.max(1, Math.min(Number(rows) || 25, 50))));
+                params.set('page', '1');
+                params.set('output', 'json');
+
+                const res = await fetch(`https://archive.org/advancedsearch.php?${params.toString()}`, {
+                    headers: { Accept: 'application/json' }
+                });
+                if (!res.ok) throw new Error(`Archive.org search returned HTTP ${res.status}`);
+                const json = await res.json();
+                const docs = Array.isArray(json?.response?.docs) ? json.response.docs : [];
+
+                if (!docs.length) {
+                    iaState.files = [];
+                    iaState.selected.clear();
+                    iaUpdateSelectionUi();
+                    iaSetStats(`No Archive.org items matched "${queryText}".`, true);
+                    return;
+                }
+
+                await iaScrapeDocsIntoList(
+                    docs,
+                    `Search: ${queryText}`,
+                    `(${docs.length} items scraped)`,
+                    `search_${queryText}`,
+                    'search results'
+                );
+                addLog(`Scraped ${iaState.files.length} file(s) across ${docs.length} item(s) for "${queryText}".`, 'success');
+            } catch (err) {
+                iaSetStats(`Error: ${err.message || String(err)}`, true);
+                addLog(`Archive.org search failed: ${err.message || String(err)}`, 'error');
+            } finally {
+                if (searchBtn) searchBtn.disabled = false;
+                if (loadBtn) loadBtn.disabled = false;
+            }
+        }
+
         async function iaLoadItem() {
             const rawUrl = document.getElementById('iaItemUrl').value.trim();
             const id = iaParseIdentifier(rawUrl);
@@ -1740,7 +1855,9 @@
             }
 
             const loadBtn = document.getElementById('iaLoadBtn');
+            const searchBtn = document.getElementById('iaSearchCatalogBtn');
             loadBtn.disabled = true;
+            if (searchBtn) searchBtn.disabled = true;
             document.getElementById('iaScriptBox').classList.remove('show');
             iaSetStats(`Fetching metadata for ${id}...`);
 
@@ -1762,18 +1879,15 @@
                 });
 
                 if (mediaType === 'collection' || (convertibleFiles.length === 0 && rawFiles.every(f => f.name.endsWith('.xml') || f.name.endsWith('.json') || f.name.endsWith('.jpg') || f.name.endsWith('.sqlite')))) {
-                    iaSetStats(`"${data.metadata?.title || id}" is a collection — loading issues inside it...`);
-                    const docs = await iaFetchCollectionItems(id);
-                    iaState.mode = 'collection';
-                    iaState.identifier = id;
-                    iaState.files = [];
-                    iaState.collectionItems = docs;
-                    iaState.selected.clear();
-
-                    document.getElementById('iaItemTitle').textContent = `${data.metadata?.title || id} (Collection)`;
-                    document.getElementById('iaItemId').textContent = `(${id})`;
-                    iaRenderCollectionItems();
-                    addLog(`Loaded Archive.org collection "${data.metadata?.title || id}" (${docs.length} issue(s)).`, 'success');
+                    const docs = await iaFetchCollectionDocs(id);
+                    await iaScrapeDocsIntoList(
+                        docs,
+                        `${data.metadata?.title || id} (Collection)`,
+                        `(${id} · ${docs.length} items scraped)`,
+                        id,
+                        id
+                    );
+                    addLog(`Scraped ${iaState.files.length} file(s) from collection "${data.metadata?.title || id}".`, 'success');
                     return;
                 }
 
@@ -1781,10 +1895,12 @@
                     throw new Error('Metadata response did not contain any files for this item.');
                 }
 
-                iaState.mode = 'item';
                 iaState.identifier = id;
-                iaState.collectionItems = [];
-                iaState.files = rawFiles.map(f => Object.assign({}, f));
+                iaState.files = rawFiles.map(f => Object.assign({}, f, {
+                    _identifier: id,
+                    _itemTitle: data.metadata?.title || id,
+                    _downloadUrl: iaBuildDownloadUrl(id, f.name)
+                }));
                 iaState.selected.clear();
 
                 document.getElementById('iaItemTitle').textContent = data.metadata?.title || id;
@@ -1796,7 +1912,7 @@
 
                 iaState.files.forEach(f => {
                     const ext = iaExtOf(f.name);
-                    if (ext === 'pdf' || ext === 'cbz') iaState.selected.add(f.name);
+                    if (ext === 'pdf' || ext === 'cbz') iaState.selected.add(iaFileKey(f));
                 });
 
                 iaUpdateSelectionUi();
@@ -1806,17 +1922,19 @@
                 addLog(`Archive.org load failed: ${err.message || String(err)}`, 'error');
             } finally {
                 loadBtn.disabled = false;
+                if (searchBtn) searchBtn.disabled = false;
             }
         }
 
         async function iaBatchConvertSelected() {
             const batchBtn = document.getElementById('iaBatchConvertBtn');
-            if (isProcessing || batchBtn.disabled || iaState.mode !== 'item') return;
+            if (isProcessing || batchBtn.disabled) return;
 
-            const seenNames = new Set();
+            const seenKeys = new Set();
             const chosen = iaState.files.filter(f => {
-                if (!iaState.selected.has(f.name) || seenNames.has(f.name)) return false;
-                seenNames.add(f.name);
+                const key = iaFileKey(f);
+                if (!iaState.selected.has(key) || seenKeys.has(key)) return false;
+                seenKeys.add(key);
                 const ext = iaExtOf(f.name);
                 return ext === 'pdf' || ext === 'cbz';
             });
@@ -1826,7 +1944,7 @@
                 return;
             }
 
-            const sig = `batch|${iaState.identifier}|${chosen.map(f => f.name).join(',')}`;
+            const sig = `batch|${iaState.identifier}|${chosen.map(iaFileKey).join(',')}`;
             if (isDuplicateDispatch(sig)) {
                 addLog('Ignored duplicate batch click — batch already submitted.', 'warning');
                 return;
@@ -1851,9 +1969,9 @@
             try {
                 for (let i = 0; i < chosen.length; i++) {
                     const file = chosen[i];
-                    const url = iaBuildDownloadUrl(iaState.identifier, file.name);
+                    const url = iaEffectiveDownloadUrl(file);
                     const fmt = iaExtOf(file.name);
-                    const title = iaTitleFromFileName(file.name);
+                    const title = iaTitleFromFileName(file.name, file._itemTitle || '');
 
                     const pct = Math.round(((i + 1) / chosen.length) * 100);
                     progressFill.style.width = `${pct}%`;
@@ -1898,7 +2016,7 @@
         }
 
         function iaMakeScript() {
-            const chosen = iaState.files.filter(f => iaState.selected.has(f.name));
+            const chosen = iaState.files.filter(f => iaState.selected.has(iaFileKey(f)));
             if (!chosen.length) return;
             const folder = iaSafeFolder(document.getElementById('iaFolder').value);
             const delay = Math.max(0, Math.min(60, Number(document.getElementById('iaDelay').value) || 0));
@@ -1907,7 +2025,7 @@
                 'set -u',
                 '',
                 '# Archive.org download script',
-                '# Item: ' + iaState.identifier,
+                '# Source: ' + iaState.identifier,
                 '# Files selected: ' + chosen.length,
                 '',
                 'SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"',
@@ -1918,12 +2036,13 @@
                 ''
             ];
             chosen.forEach((f, idx) => {
-                const url = iaBuildDownloadUrl(iaState.identifier, f.name);
-                lines.push('echo "[' + (idx + 1) + '/' + chosen.length + '] ' + f.name.replace(/["\\$`]/g, '\\$&') + '"');
-                lines.push('FILE_PATH=' + '"$OUT_DIR"/' + iaShellQuote(f.name));
+                const url = iaEffectiveDownloadUrl(f);
+                const relName = f._identifier ? `${f._identifier}/${f.name}` : f.name;
+                lines.push('echo "[' + (idx + 1) + '/' + chosen.length + '] ' + relName.replace(/["\\$`]/g, '\\$&') + '"');
+                lines.push('FILE_PATH=' + '"$OUT_DIR"/' + iaShellQuote(relName));
                 lines.push('mkdir -p "$(dirname "$FILE_PATH")"');
                 lines.push('curl --fail --location --retry 3 --retry-all-errors --continue-at - --output ' + '"$FILE_PATH" ' + iaShellQuote(url));
-                lines.push('if [ "$?" -ne 0 ]; then echo "FAILED: ' + f.name.replace(/["\\$`]/g, '\\$&') + '"; fi');
+                lines.push('if [ "$?" -ne 0 ]; then echo "FAILED: ' + relName.replace(/["\\$`]/g, '\\$&') + '"; fi');
                 if (delay > 0 && idx < chosen.length - 1) lines.push('sleep ' + delay);
                 lines.push('');
             });
@@ -2045,8 +2164,8 @@
             input.click();
         }
 
-        document.getElementById('switchDirectBtn').addEventListener('click', () => switchSourceMode('direct'));
-        document.getElementById('switchArchiveBtn').addEventListener('click', () => switchSourceMode('archive'));
+        document.getElementById('switchDirectBtn').addEventListener('click', () => switchSourceMode('direct', true));
+        document.getElementById('switchArchiveBtn').addEventListener('click', () => switchSourceMode('archive', true));
 
         const sourceUrlInput = document.getElementById('sourceUrlInput');
         sourceUrlInput.addEventListener('input', function () {
@@ -2056,9 +2175,28 @@
 
         document.getElementById('formatSelect').addEventListener('change', updateFormatBadge);
 
+        document.getElementById('iaSearchCatalogBtn').addEventListener('click', () => {
+            iaSearchCatalog(
+                document.getElementById('iaSearchQuery').value,
+                document.getElementById('iaFilter').value
+            );
+        });
+        document.getElementById('iaSearchQuery').addEventListener('keydown', e => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                iaSearchCatalog(
+                    document.getElementById('iaSearchQuery').value,
+                    document.getElementById('iaFilter').value
+                );
+            }
+        });
+
         document.getElementById('iaLoadBtn').addEventListener('click', iaLoadItem);
         document.getElementById('iaItemUrl').addEventListener('keydown', e => {
-            if (e.key === 'Enter') iaLoadItem();
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                iaLoadItem();
+            }
         });
         document.getElementById('iaBatchConvertBtn').addEventListener('click', iaBatchConvertSelected);
         document.getElementById('iaMakeScriptBtn').addEventListener('click', iaMakeScript);
@@ -2072,15 +2210,13 @@
             iaUpdateSelectionUi();
         });
         document.getElementById('iaSelectVisibleBtn').addEventListener('click', () => {
-            if (iaState.mode !== 'item') return;
-            iaFilteredFiles().forEach(f => iaState.selected.add(f.name));
+            iaFilteredFiles().forEach(f => iaState.selected.add(iaFileKey(f)));
             iaUpdateSelectionUi();
         });
         document.getElementById('iaSelectAllBtn').addEventListener('click', () => {
-            if (iaState.mode !== 'item') return;
             iaState.files
                 .filter(f => document.getElementById('iaIncludeHidden').checked || !iaIsAuxiliary(f))
-                .forEach(f => iaState.selected.add(f.name));
+                .forEach(f => iaState.selected.add(iaFileKey(f)));
             iaUpdateSelectionUi();
         });
         document.getElementById('iaClearSelectionBtn').addEventListener('click', () => {
@@ -2122,9 +2258,11 @@
 
         const initialIaUrl = new URL(window.location.href).searchParams.get('ia_url');
         if (initialIaUrl) {
-            switchSourceMode('archive');
+            switchSourceMode('archive', true);
             document.getElementById('iaItemUrl').value = initialIaUrl;
             iaLoadItem();
+        } else {
+            switchSourceMode(readSavedTabMode(), false);
         }
 
         updateFormatBadge();
